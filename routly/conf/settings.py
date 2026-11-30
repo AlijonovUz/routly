@@ -1,0 +1,49 @@
+import importlib
+import os
+from pathlib import Path
+from typing import Any, List, Optional, Union
+
+
+class Settings:
+    """Manages application-wide configuration settings with environment-based module discovery."""
+
+    def __init__(self) -> None:
+        """Initializes default settings and loads user-defined overrides."""
+        self.DEBUG: bool = True
+        self.SECRET_KEY: str = "routly-secret-key-default"
+        self.TEMPLATES: List[dict[str, Any]] = []
+        self.MIDDLEWARE: List[str] = []
+        self.ALLOWED_HOSTS: List[str] = ["*"]
+        self.STATIC_URL: str = "/static/"
+        self.STATIC_ROOT: Optional[Union[str, Path]] = None
+
+        self.SESSION_COOKIE_NAME: str = "session"
+        self.SESSION_COOKIE_MAX_AGE: int = 1209600
+        self.SESSION_COOKIE_PATH: str = "/"
+        self.SESSION_COOKIE_HTTPONLY: bool = True
+        self.SESSION_COOKIE_SAMESITE: str = "Lax"
+        self.SESSION_COOKIE_SECURE: bool = False
+
+        self.CSRF_COOKIE_NAME: str = "csrftoken"
+        self.CSRF_COOKIE_PATH: str = "/"
+        self.CSRF_COOKIE_HTTPONLY: bool = False
+        self.CSRF_COOKIE_SAMESITE: str = "Lax"
+        self.CSRF_COOKIE_SECURE: bool = False
+
+        self._setup()
+
+    def _setup(self) -> None:
+        """Discovers and imports the user settings module specified by ROUTLY_SETTINGS_MODULE."""
+        settings_module: str = os.environ.get("ROUTLY_SETTINGS_MODULE", "settings")
+
+        try:
+            user_settings = importlib.import_module(settings_module)
+
+            for key in dir(user_settings):
+                if key.isupper():
+                    setattr(self, key, getattr(user_settings, key))
+        except ImportError:
+            pass
+
+
+settings: Settings = Settings()

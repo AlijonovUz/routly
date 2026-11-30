@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Routly • Web &amp; REST API Microframework{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ static('images/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ static('css/style.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <p>Routly • Modern Python Microframework for Web &amp; REST APIs</p>
+  </footer>
+</body>
+</html>

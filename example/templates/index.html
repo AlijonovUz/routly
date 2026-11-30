@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Routly • Ishga tushirildi{% endblock %}
+
+{% block content %}
+<div class="welcome-container">
+  <!-- Hero Section -->
+  <div class="logo-wrapper">
+    <img src="{{ static('images/logo.svg') }}" alt="Routly Logo" class="logo-img">
+  </div>
+
+  <h1 class="title">O'rnatish muvaffaqiyatli yakunlandi!</h1>
+  <p class="subtitle">
+    Siz ushbu sahifani ko'rib turibsiz, chunki <code>DEBUG = True</code> yoqilgan va 
+    Routly (Web &amp; REST API) serveringizda to'g'ri ishlamoqda.
+  </p>
+
+  <div class="status-bar">
+    <div class="status-tag">
+      <span class="dot"></span>
+      <span>Routly v0.1.0</span>
+    </div>
+    <div class="status-tag">
+      <span>CSRF Protected</span>
+    </div>
+    <div class="status-tag">
+      <span>CORS Active</span>
+    </div>
+    <div class="status-tag">
+      <span>GZip Compression</span>
+    </div>
+    <div class="status-tag">
+      <span>Signed Sessions</span>
+    </div>
+    <div class="status-tag">
+      <span>Security Headers</span>
+    </div>
+  </div>
+
+  <!-- Card 1: Quickstart -->
+  <div class="card">
+    <div class="card-title">
+      <span>Tezkor Boshlash (Quickstart)</span>
+      <span style="font-size: 0.72rem; color: var(--text-dim); text-transform: none;">Minimal WSGI ilova</span>
+    </div>
+
+    <div class="code-window">
+      <div class="code-header">
+        <span class="window-dot dot-close"></span>
+        <span class="window-dot dot-min"></span>
+        <span class="window-dot dot-max"></span>
+        <span class="window-title">main.py</span>
+      </div>
+      <pre class="code-block"><code><span class="keyword">from</span> routly <span class="keyword">import</span> RoutlyApp, redirect
+
+app = RoutlyApp()
+
+
+<span class="keyword">@app.get</span>(<span class="string">"/"</span>)
+<span class="keyword">def</span> <span class="func">home</span>(request):
+    <span class="keyword">return</span> app.template(<span class="string">"index.html"</span>)
+
+
+<span class="keyword">@app.post</span>(<span class="string">"/api/items"</span>)
+<span class="keyword">def</span> <span class="func">create_item</span>(request):
+    <span class="keyword">return</span> {<span class="string">"created"</span>: True, <span class="string">"data"</span>: request.json}, <span class="string">201</span></code></pre>
+    </div>
+  </div>
+
+  <!-- Card 2: Interactive Testing (REST API & CSRF) -->
+  <div class="card">
+    <div class="card-title">
+      <span>Interaktiv Sinov Maydoni</span>
+      <span style="font-size: 0.72rem; color: var(--text-dim); text-transform: none;">Jonli sinab ko'ring</span>
+    </div>
+
+    <div class="grid-2">
+      <!-- Left Panel: REST API -->
+      <div class="panel">
+        <div class="panel-header">
+          <span style="color: var(--accent-cyan);">REST API (CRUD &amp; Sessions)</span>
+          <span style="font-size: 0.72rem; font-family: var(--font-mono); color: var(--text-dim);">JSON</span>
+        </div>
+        <div class="links-grid">
+          <button onclick="testRest('GET', '/api/items')" class="btn-rest">
+            <span class="method-tag method-get">GET</span>
+            <span class="path-tag">/api/items</span>
+          </button>
+          <button onclick="testRest('POST', '/api/items', {title: 'Yangi topshiriq'})" class="btn-rest">
+            <span class="method-tag method-post">POST</span>
+            <span class="path-tag">/api/items</span>
+          </button>
+          <button onclick="testRest('PUT', '/api/items/1', {title: 'Tahrirlandi', done: true})" class="btn-rest">
+            <span class="method-tag method-put">PUT</span>
+            <span class="path-tag">/api/items/1</span>
+          </button>
+          <button onclick="testRest('DELETE', '/api/items/2')" class="btn-rest">
+            <span class="method-tag method-delete">DELETE</span>
+            <span class="path-tag">/api/items/2</span>
+          </button>
+          <button onclick="testRest('GET', '/api/session')" class="btn-rest" style="grid-column: span 2;">
+            <span class="method-tag method-get" style="color: #a855f7; background: rgba(168, 85, 247, 0.1);">SESSION</span>
+            <span class="path-tag">/api/session (Tashriflar hisoblagichi)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Panel: CSRF Forms -->
+      <div class="panel">
+        <div class="panel-header">
+          <span style="color: var(--accent-purple);">CSRF Himoyasi Sinovi</span>
+          <span style="font-size: 0.72rem; font-family: var(--font-mono); color: var(--text-dim);">Form POST</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <!-- Xavfsiz Forma -->
+          <form method="POST" action="/add-item" class="csrf-card csrf-safe">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 0.78rem; font-weight: 600; color: var(--accent-emerald);">✓ Xavfsiz Forma</span>
+              <span style="font-size: 0.7rem; font-family: var(--font-mono); color: var(--text-dim);">Token mavjud</span>
+            </div>
+            {{ csrf_input() }}
+            <input type="hidden" name="title" value="Xavfsiz topshiriq (CSRF OK)">
+            <button type="submit" class="csrf-submit-btn btn-safe">
+              Yuborish (200 OK)
+            </button>
+          </form>
+
+          <!-- Xavfli Forma -->
+          <form method="POST" action="/add-item" class="csrf-card csrf-unsafe">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 0.78rem; font-weight: 600; color: var(--accent-rose);">✗ Soxta Forma</span>
+              <span style="font-size: 0.7rem; font-family: var(--font-mono); color: var(--text-dim);">Token yo'q</span>
+            </div>
+            <input type="hidden" name="title" value="Xaker so'rovi">
+            <button type="submit" class="csrf-submit-btn btn-unsafe">
+              Tokensiz yuborish (403 Error)
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Console Output -->
+    <div id="rest-result" class="console-box" style="display: none;">
+      <div class="console-meta">
+        <span id="rest-status" style="font-weight: 700;"></span>
+        <span id="rest-method-path"></span>
+      </div>
+      <pre id="rest-body" class="console-output"></pre>
+    </div>
+  </div>
+
+  <!-- Card 3: Auth & Navigation -->
+  <div class="card">
+    <div class="card-title">
+      <span>Autentifikatsiya &amp; Marshrutlar</span>
+      <span style="font-size: 0.72rem; color: var(--accent-emerald);">Routly Auth Demo</span>
+    </div>
+    <div class="nav-grid">
+      <a href="/login" class="nav-item">
+        <span class="nav-name" style="color: var(--accent-indigo);">Kirish</span>
+        <span class="nav-desc">/login</span>
+      </a>
+      <a href="/register" class="nav-item">
+        <span class="nav-name" style="color: var(--accent-emerald);">Ro'yxatdan o'tish</span>
+        <span class="nav-desc">/register</span>
+      </a>
+      <a href="/dashboard" class="nav-item">
+        <span class="nav-name" style="color: var(--accent-purple);">Shaxsiy Kabinet</span>
+        <span class="nav-desc">/dashboard (Himoyalangan)</span>
+      </a>
+      <a href="/hello/Abdulbosit" class="nav-item">
+        <span class="nav-name">Dinamik URL</span>
+        <span class="nav-desc">/hello/{name}</span>
+      </a>
+      <a href="/api/items" target="_blank" class="nav-item">
+        <span class="nav-name">JSON API</span>
+        <span class="nav-desc">/api/items</span>
+      </a>
+      <a href="/crash" target="_blank" class="nav-item">
+        <span class="nav-name">Debugger Ekrani</span>
+        <span class="nav-desc">/crash</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+function getCookie(name) {
+  let match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+  return match ? match[2] : '';
+}
+
+async function testRest(method, path, data = null) {
+  const resultBox = document.getElementById('rest-result');
+  const statusEl = document.getElementById('rest-status');
+  const pathEl = document.getElementById('rest-method-path');
+  const bodyEl = document.getElementById('rest-body');
+
+  resultBox.style.display = 'block';
+  statusEl.textContent = 'Yuklanmoqda...';
+  statusEl.style.color = '#38bdf8';
+  pathEl.textContent = method + ' ' + path;
+  bodyEl.textContent = '';
+
+  const opts = { method: method, headers: {} };
+  const csrf = getCookie('csrftoken');
+  if (csrf) {
+    opts.headers['X-CSRFToken'] = csrf;
+  }
+  if (data) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(data);
+  }
+
+  try {
+    const res = await fetch(path, opts);
+    const procTime = res.headers.get('X-Process-Time') || res.headers.get('x-process-time') || '';
+    const timeLabel = procTime ? ` (${procTime})` : '';
+    statusEl.textContent = `● Status: ${res.status} ${res.statusText}${timeLabel}`;
+    statusEl.style.color = res.ok ? '#10b981' : '#f43f5e';
+    const json = await res.json();
+    bodyEl.textContent = JSON.stringify(json, null, 2);
+  } catch (err) {
+    statusEl.textContent = '● Xatolik';
+    statusEl.style.color = '#f43f5e';
+    bodyEl.textContent = err.message;
+  }
+}
+</script>
+{% endblock %}
