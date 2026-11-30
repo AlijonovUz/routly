@@ -1,77 +1,78 @@
 # Routly
 
-A lightweight, modern Python microframework for **Web & REST APIs**.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/AlijonovUz/routly/main/example/static/images/logo.png" alt="Routly Logo" width="140" />
+</p>
 
-Built from scratch with zero bloat, native WSGI compliance, and a developer-first design.
+<p align="center">
+  <strong>A lightweight, modular, modern Python microframework for Web & REST APIs.</strong>
+</p>
+
+<p align="center">
+  <a href="https://pypi.org/project/routly/"><img src="https://img.shields.io/pypi/v/routly.svg?color=blue&logo=pypi&logoColor=white" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/routly/"><img src="https://img.shields.io/pypi/pyversions/routly.svg?logo=python&logoColor=white" alt="Python Versions"></a>
+  <a href="https://github.com/AlijonovUz/routly/actions"><img src="https://img.shields.io/github/actions/workflow/status/AlijonovUz/routly/pypi-push.yml?branch=production&label=tests" alt="Build Status"></a>
+  <a href="https://github.com/AlijonovUz/routly/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License"></a>
+  <a href="https://github.com/AlijonovUz/routly"><img src="https://img.shields.io/github/stars/AlijonovUz/routly?style=flat&logo=github" alt="GitHub Stars"></a>
+</p>
 
 ---
 
-## Features
+## Overview
 
-- **Fast & Expressive Routing:** Dynamic path matching with typed parameter extraction (`/users/{id}`).
-- **First-Class REST API:** Automatic `dict` and `list` serialization to `application/json`, plus `(data, status_code)` return tuples.
-- **Full REST Verbs:** Clean method decorators (`@app.get`, `@app.post`, `@app.put`, `@app.patch`, `@app.delete`).
-- **Batteries-Included Middleware Pipeline:**
-  - `CsrfMiddleware` (Double-submit cookie pattern)
-  - `CorsMiddleware` (Preflight OPTIONS, customizable origins, methods, and credentials)
-  - `SecurityMiddleware` (`ALLOWED_HOSTS`, clickjacking, XSS, and MIME-sniffing protection)
-  - `SessionMiddleware` (Tamper-proof HMAC-SHA256 signed cookies)
-  - `GZipMiddleware` (Automatic response body compression)
-  - `ProcessTimeMiddleware` (Request execution timing in `X-Process-Time`)
-- **HTTP Exception Hierarchy:** Django-inspired exceptions (`BadRequest`, `Unauthorized`, `Forbidden`, `NotFound`, `MethodNotAllowed`, `InternalServerError`, `abort(code, message)`).
-- **Dark-Mode Debugger:** Tailwind CSS powered interactive traceback screen with request headers, client details, and traceback clipboard copy.
-- **Content Negotiation:** Automatic JSON error responses for API consumers, interactive debugger for browser requests.
-- **Jinja2 Templating:** Template inheritance with built-in `{{ static('...') }}` and `{{ csrf_input() }}` helpers.
-- **Production Static Assets:** Native static file delivery powered by WhiteNoise.
-- **Modular Settings:** Django-style configuration discovery via `ROUTLY_SETTINGS_MODULE` or `settings.py`.
-- **100% WSGI Compliant:** Works seamlessly with Gunicorn, uWSGI, and any standard WSGI server.
+**Routly** is crafted for developers who desire the simplicity and elegance of modern microframeworks combined with enterprise-grade security and production WSGI reliability. It provides first-class REST API primitives, automatic content negotiation, double-submit CSRF defense, signed cookie sessions, and an interactive Tailwind CSS dark-mode debugger.
+
+---
+
+## Key Features
+
+- **Expressive Routing:** Dynamic path matching with typed parameter extraction (`/posts/{slug}`).
+- **First-Class REST APIs:** Native serialization for Python dictionaries and lists to `application/json`, plus HTTP status tuples (`{"ok": True}, 201`).
+- **Standard HTTP Verbs:** Intuitive decorators (`@app.get`, `@app.post`, `@app.put`, `@app.patch`, `@app.delete`).
+- **Modular Middleware Onion:**
+  - `SecurityMiddleware`: Domain whitelisting (`ALLOWED_HOSTS`), clickjacking defense (`X-Frame-Options`), MIME-sniffing prevention, and HSTS.
+  - `CsrfMiddleware`: Double-submit cookie defense for state-changing HTTP methods.
+  - `SessionMiddleware`: Tamper-proof, HMAC-SHA256 cryptographically signed cookies.
+  - `CorsMiddleware`: Cross-Origin Resource Sharing with customizable origins and preflight handling.
+  - `GZipMiddleware`: On-the-fly response payload compression.
+  - `ProcessTimeMiddleware`: High-precision latency diagnostics in `X-Process-Time`.
+- **Intelligent Content Negotiation:** API endpoints receive clean JSON errors, while browser clients get an interactive developer error screen.
+- **Tailwind Dark-Mode Debugger:** Visual traceback inspection with one-click clipboard copying and client headers display.
+- **Integrated Templating:** Jinja2 rendering equipped with `{{ static(...) }}` and `{{ csrf_input() }}` helpers.
+- **Built-in Static Delivery:** Seamless asset serving powered by WhiteNoise.
+- **WSGI Standard:** Deploy directly on Gunicorn, uWSGI, Granian, or Waitress.
 
 ---
 
 ## Installation
 
 ```bash
-pip install -e .
+pip install routly
+```
+
+Or install with development dependencies:
+
+```bash
+pip install "routly[dev]"
 ```
 
 ---
 
-## Quickstart
+## Example Project
 
-Create `app.py`:
+A complete, production-grade example application featuring authentication, session management, CSRF protection, and REST API CRUD is available in the [`example/`](https://github.com/AlijonovUz/routly/tree/main/example) directory.
 
-```python
-from routly import RoutlyApp
-
-app = RoutlyApp()
-
-
-@app.get("/")
-def home(request):
-    return app.template("index.html")
-
-
-@app.get("/api/users/{id}")
-def get_user(request, id):
-    return {"id": id, "name": "Abdulbosit", "active": True}
-
-
-@app.post("/api/users")
-def create_user(request):
-    return {"status": "created", "user": request.json}, 201
-```
-
-Run with Gunicorn:
+To run the showcase application locally:
 
 ```bash
-gunicorn -b 127.0.0.1:8000 app:app
+python example/main.py
 ```
 
 ---
 
 ## Testing
 
-Run the test suite with pytest:
+Run the comprehensive unit test suite with pytest:
 
 ```bash
 pytest tests/
@@ -81,5 +82,5 @@ pytest tests/
 
 ## License
 
-Author: **Abdulbosit Alijonov**  
-Open-source under the MIT License.
+Created by **Abdulbosit Alijonov**.  
+Distributed under the MIT License.
