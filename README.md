@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://pypi.org/project/routly/"><img src="https://img.shields.io/pypi/v/routly.svg?color=blue&logo=pypi&logoColor=white" alt="PyPI version"></a>
+  <a href="https://routly.readthedocs.io/"><img src="https://readthedocs.org/projects/routly/badge/?version=latest" alt="Documentation Status"></a>
   <a href="https://pypi.org/project/routly/"><img src="https://img.shields.io/pypi/pyversions/routly.svg?logo=python&logoColor=white" alt="Python Versions"></a>
   <a href="https://github.com/AlijonovUz/routly/actions"><img src="https://img.shields.io/github/actions/workflow/status/AlijonovUz/routly/pypi-push.yml?branch=production&label=tests" alt="Build Status"></a>
   <a href="https://github.com/AlijonovUz/routly/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License"></a>

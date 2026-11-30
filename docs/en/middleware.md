@@ -1,0 +1,94 @@
+# Middleware & Security
+
+Routly uses an onion-style middleware pipeline. Incoming requests pass through each middleware from top to bottom, and responses travel back through each middleware from bottom to top.
+
+---
+
+## Configuring Middleware
+
+Enable and order middleware in your `settings.py` file:
+
+```python
+MIDDLEWARE = [
+    "routly.middleware.timing.ProcessTimeMiddleware",
+    "routly.middleware.gzip.GZipMiddleware",
+    "routly.middleware.security.SecurityMiddleware",
+    "routly.middleware.cors.CorsMiddleware",
+    "routly.middleware.session.SessionMiddleware",
+    "routly.middleware.csrf.CsrfMiddleware",
+]
+```
+
+---
+
+## Built-In Middlewares
+
+### 1. SecurityMiddleware
+
+Protects your application from common web attacks:
+- **Host Header Validation:** Enforces the `ALLOWED_HOSTS` configuration to prevent Host header poisoning.
+- **X-Frame-Options:** Prevents Clickjacking by disallowing your site from being embedded in `<iframe>` tags (`DENY` or `SAMEORIGIN`).
+- **X-Content-Type-Options:** Enforces `nosniff` to avoid MIME-type sniffing vulnerabilities.
+- **Referrer-Policy:** Controls Referer header transmission to third parties.
+
+### 2. CsrfMiddleware
+
+Protects forms and endpoints from Cross-Site Request Forgery (CSRF) using the Double Submit Cookie pattern:
+- Generates a secure CSRF token and sets it in an HTTP cookie (`routly_csrf`).
+- Automatically verifies the token on unsafe methods (`POST`, `PUT`, `PATCH`, `DELETE`).
+- Tokens can be transmitted via HTML form input (`csrf_token`) or custom header (`X-CSRFToken`).
+
+### 3. SessionMiddleware
+
+Provides tamper-proof, client-side session state using HMAC-SHA256 cryptographically signed cookies:
+- Transparently accessible via `request.session`.
+- Modifications to `request.session` are automatically signed using `SECRET_KEY` and saved to the cookie upon response completion.
+- Clearing the session (`request.session.clear()`) automatically removes the cookie.
+
+```python
+@app.get("/login")
+def login(request: Request):
+    request.session["user_id"] = 42
+    return "Logged in"
+
+@app.get("/profile")
+def profile(request: Request):
+    user_id = request.session.get("user_id")
+    return f"User ID: {user_id}"
+```
+
+### 4. CorsMiddleware
+
+Handles Cross-Origin Resource Sharing for modern decoupled frontends (React, Vue, mobile apps):
+- Intercepts preflight `OPTIONS` requests and returns allowable methods and headers.
+- Supports origins whitelisting (`CORS_ALLOWED_ORIGINS`), credential cookies (`CORS_ALLOWED_CREDENTIALS`), and the `Vary: Origin` header.
+
+### 5. GZipMiddleware
+
+Compresses response payloads on the fly for clients that support `Accept-Encoding: gzip`:
+- Only compresses responses with body sizes exceeding `GZIP_MIN_LENGTH` (default 200 bytes).
+
+### 6. ProcessTimeMiddleware
+
+Measures request execution duration using high-precision timers and appends the `X-Process-Time` diagnostic header to responses.
+
+---
+
+## Writing Custom Middleware
+
+Create custom middleware by subclassing `BaseMiddleware`:
+
+```python
+from routly.middleware.base import BaseMiddleware
+from routly import Request, Response
+from typing import Optional
+
+class CustomHeaderMiddleware(BaseMiddleware):
+    def process_request(self, request: Request) -> Optional[Response]:
+        # Return a Response to short-circuit the pipeline, or None to continue
+        return None
+
+    def process_response(self, request: Request, response: Response) -> Response:
+        response.headers["X-Powered-By"] = "Routly"
+        return response
+```

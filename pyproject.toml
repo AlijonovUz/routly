@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "routly"
-version = "0.1.1"
+version = "0.1.2"
 description = "A lightweight, modern Python microframework for Web & REST APIs"
 readme = "README.md"
 license = { text = "MIT" }
@@ -55,7 +55,7 @@ dev = [
 
 [project.urls]
 Homepage = "https://github.com/AlijonovUz/routly"
-Documentation = "https://github.com/AlijonovUz/routly#readme"
+Documentation = "https://routly.readthedocs.io/"
 Repository = "https://github.com/AlijonovUz/routly.git"
 "Issue Tracker" = "https://github.com/AlijonovUz/routly/issues"
 Changelog = "https://github.com/AlijonovUz/routly/releases"
