@@ -36,6 +36,9 @@ htmlcov/
 # Sphinx docs build
 docs/_build/
 
+# Example uploaded media
+example/media/
+
 # IDE & Editor
 .idea/
 .vscode/

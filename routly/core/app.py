@@ -1,5 +1,6 @@
 import atexit
 import os
+from pathlib import Path
 import threading
 from typing import Any, Callable, Dict, Iterable, List, Optional, Type, Union
 from whitenoise import WhiteNoise
@@ -12,7 +13,7 @@ from routly.exceptions import (
     NotFound,
     render_exception,
 )
-from routly.http import Request, Response, build_response, current_request
+from routly.http import FileResponse, Request, Response, build_response, current_request
 from routly.middleware import BaseMiddleware, MiddlewareManager
 from routly.routing import Router
 from routly.templating import TemplateEngine
@@ -143,15 +144,22 @@ class RoutlyApp(Router):
                     request, build_response(response)
                 )
 
-            handler, kwargs, error = self.resolve(request.path, request.method)
+            route, kwargs, error = self.resolve_route(request.path, request.method)
 
             if error == 405:
                 raise MethodNotAllowed()
 
-            if error == 404 or handler is None:
+            if error == 404 or route is None:
+                media_response = self._serve_media_file(request)
+                if media_response is not None:
+                    return self.middleware.process_response(request, media_response)
                 raise NotFound()
 
-            response = build_response(handler(request, **kwargs))
+            guard_response = self._run_guards(request, route.dependencies)
+            if guard_response is not None:
+                response = guard_response
+            else:
+                response = build_response(route.handler(request, **kwargs))
         except Exception as exc:
             response = self._handle_exception(request, exc)
 
@@ -164,6 +172,44 @@ class RoutlyApp(Router):
         request = Request(environ)
         response = self.handle_request(request)
         return response(environ, start_response)
+
+    def _serve_media_file(self, request: Request) -> Optional[Response]:
+        """Serves uploaded media files from MEDIA_ROOT using FileResponse."""
+        if request.method.upper() not in ("GET", "HEAD"):
+            return None
+
+        media_root = getattr(settings, "MEDIA_ROOT", None)
+        if not media_root:
+            return None
+
+        media_url = str(getattr(settings, "MEDIA_URL", "/media/")).strip("/")
+        if not media_url:
+            return None
+
+        prefix = f"/{media_url}/"
+        if not request.path.startswith(prefix):
+            return None
+
+        rel_path = request.path[len(prefix) :].lstrip("/")
+        if not rel_path:
+            return None
+
+        root_path = Path(media_root).resolve()
+        target_path = (root_path / rel_path).resolve()
+        if not target_path.is_relative_to(root_path) or not target_path.is_file():
+            return None
+
+        return FileResponse(target_path)
+
+    def _run_guards(
+        self, request: Request, dependencies: Iterable[Callable[..., Any]]
+    ) -> Optional[Response]:
+        """Executes route guard callables in order, returning an early Response if triggered."""
+        for guard in dependencies:
+            result = guard(request)
+            if result is not None:
+                return build_response(result)
+        return None
 
     def _find_error_handler(self, exc: Exception) -> Optional[Callable[..., Any]]:
         """Finds the most specific custom error handler matching an exception or HTTP status code."""

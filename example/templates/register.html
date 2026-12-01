@@ -20,7 +20,7 @@
   {% endif %}
 
   <div class="card" style="padding: 28px;">
-    <form method="POST" action="/register" style="display: flex; flex-direction: column; gap: 16px;">
+    <form method="POST" action="/register" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 16px;">
       {{ csrf_input() }}
 
       <div style="display: flex; flex-direction: column; gap: 6px; text-align: left;">
@@ -42,6 +42,12 @@
         <input type="password" name="password" required placeholder="Kamida 6 ta belgi"
                style="width: 100%; padding: 12px 14px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--card-border); border-radius: 10px; color: #fff; font-size: 0.92rem; outline: none; transition: border-color 0.2s;"
                onfocus="this.style.borderColor='var(--accent-indigo)'" onblur="this.style.borderColor='var(--card-border)'">
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px; text-align: left;">
+        <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Avatar (ixtiyoriy)</label>
+        <input type="file" name="avatar" accept="image/*"
+               style="width: 100%; padding: 10px 12px; background: rgba(0, 0, 0, 0.35); border: 1px dashed var(--card-border); border-radius: 10px; color: var(--text-muted); font-size: 0.85rem; cursor: pointer;">
       </div>
 
       <button type="submit"

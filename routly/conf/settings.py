@@ -17,6 +17,8 @@ class Settings:
         self.ALLOWED_HOSTS: List[str] = ["*"]
         self.STATIC_URL: str = "/static/"
         self.STATIC_ROOT: Optional[Union[str, Path]] = None
+        self.MEDIA_URL: str = "/media/"
+        self.MEDIA_ROOT: Optional[Union[str, Path]] = None
 
         self.SESSION_COOKIE_NAME: str = "session"
         self.SESSION_COOKIE_MAX_AGE: int = 1209600
@@ -30,6 +32,17 @@ class Settings:
         self.CSRF_COOKIE_HTTPONLY: bool = False
         self.CSRF_COOKIE_SAMESITE: str = "Lax"
         self.CSRF_COOKIE_SECURE: bool = False
+
+        self.LOGGING_ENABLED: bool = True
+        self.LOGGING_COLORS: bool = True
+
+        self.RATE_LIMIT_ENABLED: bool = True
+        self.RATE_LIMIT_REQUESTS: int = 100
+        self.RATE_LIMIT_WINDOW: int = 60
+        self.RATE_LIMIT_SCOPE: str = "global"
+        self.RATE_LIMIT_EXEMPT_PATHS: List[str] = []
+
+        self.API_KEYS: List[str] = []
 
         self._loaded_module: Optional[str] = None
         self._setup()

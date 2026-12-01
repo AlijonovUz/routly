@@ -1,4 +1,8 @@
-from routly.http import Request, Response, build_response, redirect
+from pathlib import Path
+import pytest
+from routly import FileResponse, Request, Response, RoutlyApp, StreamingResponse
+from routly.http import build_response, redirect
+from routly.testing import TestClient
 
 
 def test_custom_request_and_response_instances():
@@ -60,3 +64,88 @@ def test_redirect_helper():
     res = redirect("/dashboard", status_code=303)
     assert res.status_code == 303
     assert res.location == "/dashboard"
+
+
+def test_streaming_response_with_str_and_bytes():
+    def generate():
+        yield "salom "
+        yield b"routly"
+
+    app = RoutlyApp()
+
+    @app.get("/stream")
+    def stream_view(request: Request):
+        return StreamingResponse(
+            generate(),
+            status_code=206,
+            content_type="text/event-stream",
+            headers={"X-Stream": "yes"},
+        )
+
+    client = TestClient(app)
+    res = client.get("/stream")
+
+    assert res.status_code == 206
+    assert res.content_type == "text/event-stream"
+    assert res.headers["X-Stream"] == "yes"
+    assert res.body == b"salom routly"
+
+
+def test_file_response_streams_chunks_and_detects_mime(tmp_path: Path):
+    sample_file = tmp_path / "payload.json"
+    sample_file.write_text('{"ok": true, "items": [1, 2, 3]}', encoding="utf-8")
+
+    app = RoutlyApp()
+
+    @app.get("/file")
+    def file_view(request: Request):
+        return FileResponse(sample_file, chunk_size=5)
+
+    client = TestClient(app)
+    res = client.get("/file")
+
+    assert res.status_code == 200
+    assert res.content_type == "application/json"
+    assert res.headers["Content-Length"] == str(sample_file.stat().st_size)
+    assert "Content-Disposition" not in res.headers
+    assert res.json == {"ok": True, "items": [1, 2, 3]}
+
+
+def test_file_response_attachment_and_sanitization(tmp_path: Path):
+    sample_file = tmp_path / "data.bin"
+    sample_file.write_bytes(b"\x00\x01\x02")
+
+    res = FileResponse(
+        str(sample_file),
+        filename='../../secret"file\r\n.txt',
+        as_attachment=True,
+    )
+    assert res.content_type == "application/octet-stream"
+    assert res.headers["Content-Disposition"] == 'attachment; filename="secretfile.txt"'
+    assert res.body == b"\x00\x01\x02"
+
+    inline_res = FileResponse(sample_file, filename="preview.bin", as_attachment=False)
+    assert inline_res.headers["Content-Disposition"] == 'inline; filename="preview.bin"'
+
+    caller_headers = {"Content-Disposition": 'inline; filename="custom.bin"'}
+    custom_res = FileResponse(
+        sample_file,
+        as_attachment=True,
+        headers=caller_headers,
+    )
+    assert custom_res.headers["Content-Disposition"] == 'inline; filename="custom.bin"'
+    assert caller_headers == {"Content-Disposition": 'inline; filename="custom.bin"'}
+
+
+def test_file_response_validation_errors(tmp_path: Path):
+    missing = tmp_path / "missing.txt"
+    with pytest.raises(FileNotFoundError):
+        FileResponse(missing)
+
+    with pytest.raises(FileNotFoundError):
+        FileResponse(tmp_path)
+
+    real_file = tmp_path / "valid.txt"
+    real_file.write_text("ok", encoding="utf-8")
+    with pytest.raises(ValueError):
+        FileResponse(real_file, chunk_size=0)

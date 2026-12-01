@@ -146,6 +146,33 @@ Use the built-in ``redirect`` helper to send HTTP redirect responses:
    def old_page(request: Request) -> Response:
        return redirect("/new-url", status_code=301)
 
+.. _streaming-and-file-responses:
+
+Streaming & File Responses
+--------------------------
+
+Use ``StreamingResponse`` to stream chunks iteratively (such as server-sent events or large generated payloads), and ``FileResponse`` to stream files from disk with automatic MIME detection:
+
+.. code-block:: python
+
+   from routly import FileResponse, Request, StreamingResponse
+
+   @app.get("/events")
+   def events(request: Request) -> StreamingResponse:
+       def generate():
+           yield "data: hello\n\n"
+           yield b"data: world\n\n"
+
+       return StreamingResponse(generate(), content_type="text/event-stream")
+
+   @app.get("/download")
+   def download(request: Request) -> FileResponse:
+       return FileResponse(
+           "reports/summary.pdf",
+           filename="monthly-summary.pdf",
+           as_attachment=True,
+       )
+
 .. _modular-routers:
 
 Modular Routers
@@ -171,6 +198,64 @@ For larger applications, organize routes into separate ``Router`` modules with a
    app.include_router(users_router, prefix="/api/v1")
 
 In the example above, ``list_users`` is served at ``GET /api/v1/users`` and ``get_user`` is served at ``GET /api/v1/users/{user_id:int}``. Routers can also be nested inside other routers.
+
+.. _route-guards:
+
+Route Guards (Dependencies)
+---------------------------
+
+Attach reusable guard functions to an entire ``Router``, an ``include_router`` mount, or an individual endpoint using ``dependencies=[...]``. Guards execute in order before the view handler; if a guard raises an ``HttpException`` or returns a value (such as ``redirect(...)``), the request short-circuits immediately:
+
+.. code-block:: python
+
+   from typing import Optional
+   from routly import Request, Response, Router, RoutlyApp, redirect
+   from routly.exceptions import Forbidden
+
+   def require_login(request: Request) -> Optional[Response]:
+       if not request.session.get("user_id"):
+           return redirect("/login")
+       return None
+
+   def require_admin(request: Request) -> None:
+       if not request.session.get("is_admin"):
+           raise Forbidden("Administrator access required.")
+
+   admin_router = Router(prefix="/admin", dependencies=[require_login])
+
+   @admin_router.get("/dashboard", dependencies=[require_admin])
+   def admin_dashboard(request: Request) -> dict:
+       return {"status": "admin ok"}
+
+   app = RoutlyApp()
+   app.include_router(admin_router)
+
+Built-In Auth & Permission Decorators
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Routly provides dual-mode guards in ``routly.decorators`` that work both as **view decorators** (above ``def view(request)``) and inside ``dependencies=[...]`` on routes or routers:
+
+- ``is_authenticated``: Requires an authenticated session or ``request.user`` (raises ``401 Unauthorized``).
+- ``login_required(redirect_to="/login")``: Redirects unauthenticated web requests to a login URL.
+- ``require_role(*roles)``: Enforces role membership (raises ``401`` or ``403``).
+- ``require_permissions(*perms)``: Enforces granular permission strings (raises ``401`` or ``403``).
+- ``require_api_key(keys=None, header_name="X-API-Key")``: Constant-time API key verification against ``keys`` or ``settings.API_KEYS``.
+- ``require_https``: Enforces ``https`` transport or ``X-Forwarded-Proto: https`` (raises ``403``).
+
+.. code-block:: python
+
+   from routly.decorators import is_authenticated, login_required, require_role
+
+   @app.get("/dashboard")
+   @login_required
+   def dashboard(request: Request) -> str:
+       return app.template("dashboard.html")
+
+   @app.get("/api/profile", dependencies=[is_authenticated])
+   def profile(request: Request) -> dict:
+       return {"user_id": request.session["user_id"]}
+
+   admin_router = Router(prefix="/admin", dependencies=[require_role("admin")])
 
 .. _application-lifecycle-hooks:
 

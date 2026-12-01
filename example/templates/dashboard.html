@@ -19,6 +19,41 @@
       <span style="font-size: 0.72rem; color: var(--accent-emerald);">● Sessiya Faol</span>
     </div>
 
+    {% if avatar_error %}
+    <div style="background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.3); color: #fca5a5; padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 0.85rem; text-align: left;">
+      {{ avatar_error }}
+    </div>
+    {% endif %}
+
+    <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding: 14px; background: rgba(0,0,0,0.25); border-radius: 12px;">
+      {% if user.avatar %}
+      <img src="{{ media(user.avatar) }}" alt="{{ user.name }} avatari"
+           style="width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent-cyan);">
+      {% else %}
+      <div style="width: 68px; height: 68px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #a855f7); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; color: #fff;">
+        {{ user.name[0] | upper }}
+      </div>
+      {% endif %}
+
+      <div style="flex: 1; text-align: left;">
+        <div style="font-weight: 600; color: #fff; margin-bottom: 4px;">{{ user.name }}</div>
+        {% if user.avatar %}
+        <div style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-cyan);">
+          Media URL: <a href="{{ media(user.avatar) }}" target="_blank" style="color: var(--accent-cyan);">{{ media(user.avatar) }}</a>
+        </div>
+        {% else %}
+        <div style="font-size: 0.82rem; color: var(--text-dim);">Hali avatar yuklanmagan</div>
+        {% endif %}
+        <form method="POST" action="/dashboard/avatar" enctype="multipart/form-data" style="display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap;">
+          {{ csrf_input() }}
+          <input type="file" name="avatar" accept="image/*" required style="font-size: 0.78rem; color: var(--text-muted); max-width: 220px;">
+          <button type="submit" style="padding: 6px 12px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--accent-cyan); border-radius: 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer;">
+            Avatar yangilash
+          </button>
+        </form>
+      </div>
+    </div>
+
     <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px;">
       <div style="display: flex; justify-content: space-between; padding: 12px; background: rgba(0,0,0,0.25); border-radius: 8px;">
         <span style="color: var(--text-muted);">Foydalanuvchi nomi:</span>

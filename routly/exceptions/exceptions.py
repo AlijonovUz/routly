@@ -13,11 +13,13 @@ class HttpException(Exception):
         message: Optional[str] = None,
         title: Optional[str] = None,
         exc: Optional[Exception] = None,
+        headers: Optional[Dict[str, str]] = None,
     ) -> None:
-        """Initializes the HTTP exception with optional custom message, title, and underlying cause."""
+        """Initializes the HTTP exception with optional message, title, cause, and headers."""
         self.message: str = message or self.default_message
         self.title: str = title or self.default_title
         self.exc: Optional[Exception] = exc
+        self.headers: Dict[str, str] = headers or {}
 
         super().__init__(self.message)
 
@@ -62,6 +64,22 @@ class MethodNotAllowed(HttpException):
     default_title: str = "HTTP Method Not Allowed"
 
 
+class UnprocessableEntity(HttpException):
+    """422 Unprocessable Entity exception."""
+
+    status_code: int = 422
+    default_message: str = "Unprocessable Entity"
+    default_title: str = "Validation Error"
+
+
+class TooManyRequests(HttpException):
+    """429 Too Many Requests exception."""
+
+    status_code: int = 429
+    default_message: str = "Too Many Requests"
+    default_title: str = "Rate Limit Exceeded"
+
+
 class InternalServerError(HttpException):
     """500 Internal Server Error exception."""
 
@@ -76,6 +94,8 @@ STATUS_MAP: Dict[int, Type[HttpException]] = {
     403: Forbidden,
     404: NotFound,
     405: MethodNotAllowed,
+    422: UnprocessableEntity,
+    429: TooManyRequests,
     500: InternalServerError,
 }
 

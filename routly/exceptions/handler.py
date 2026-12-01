@@ -66,15 +66,18 @@ def render_exception(request: Any, exc: Exception) -> Response:
         res = Response(status_code=code)
         res.json = {"error": title, "message": message, "status_code": code}
         res.content_type = "application/json"
-        return res
-
-    if getattr(settings, "DEBUG", False):
-        return render_debug_page(
+    elif getattr(settings, "DEBUG", False):
+        res = render_debug_page(
             request,
             exc=underlying_exc,
             status_code=code,
             status_text=message,
             error_title=title,
         )
+    else:
+        res = Response(message, status_code=code)
 
-    return Response(message, status_code=code)
+    if http_exc.headers:
+        res.headers.update(http_exc.headers)
+
+    return res

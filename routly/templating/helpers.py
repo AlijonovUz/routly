@@ -4,9 +4,9 @@ from routly.conf import settings
 from routly.http import current_request
 
 
-def static(path: str) -> str:
-    """Generates the absolute URL path for a static asset using STATIC_URL."""
-    prefix: str = getattr(settings, "STATIC_URL", "/static/")
+def _build_asset_url(setting_name: str, default_prefix: str, path: str) -> str:
+    """Builds an absolute asset URL path from a configured settings prefix."""
+    prefix: str = getattr(settings, setting_name, default_prefix)
 
     if not prefix.endswith("/"):
         prefix += "/"
@@ -15,6 +15,16 @@ def static(path: str) -> str:
         path = path[1:]
 
     return f"{prefix}{path}"
+
+
+def static(path: str) -> str:
+    """Generates the absolute URL path for a static asset using STATIC_URL."""
+    return _build_asset_url("STATIC_URL", "/static/", path)
+
+
+def media(path: str) -> str:
+    """Generates the absolute URL path for an uploaded media file using MEDIA_URL."""
+    return _build_asset_url("MEDIA_URL", "/media/", path)
 
 
 def csrf_token() -> str:
@@ -33,6 +43,7 @@ def csrf_input() -> Markup:
 
 DEFAULT_HELPERS: Dict[str, Callable[..., Any]] = {
     "static": static,
+    "media": media,
     "csrf_token": csrf_token,
     "csrf_input": csrf_input,
 }

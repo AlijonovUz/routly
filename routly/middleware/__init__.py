@@ -6,6 +6,8 @@ from routly.middleware.security import SecurityMiddleware
 from routly.middleware.timing import ProcessTimeMiddleware
 from routly.middleware.gzip import GZipMiddleware
 from routly.middleware.session import SessionMiddleware
+from routly.middleware.logging import LoggingMiddleware
+from routly.middleware.ratelimit import RateLimitMiddleware
 
 __all__ = [
     "BaseMiddleware",
@@ -16,4 +18,6 @@ __all__ = [
     "ProcessTimeMiddleware",
     "GZipMiddleware",
     "SessionMiddleware",
+    "LoggingMiddleware",
+    "RateLimitMiddleware",
 ]

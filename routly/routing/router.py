@@ -21,29 +21,42 @@ def _join_paths(prefix: str, path: str) -> str:
 class Router:
     """HTTP router that manages route registrations and URL resolution."""
 
-    def __init__(self, prefix: str = "") -> None:
+    def __init__(
+        self,
+        prefix: str = "",
+        dependencies: Optional[Iterable[Callable[..., Any]]] = None,
+    ) -> None:
         """Initializes a router with an optional URL prefix and route list."""
         self.prefix: str = _normalize_prefix(prefix)
+        self.dependencies: List[Callable[..., Any]] = list(dependencies or [])
         self.routes: List[Route] = []
 
     def add_route(
-        self, path: str, handler: Callable[..., Any], method: str = "GET"
+        self,
+        path: str,
+        handler: Callable[..., Any],
+        method: str = "GET",
+        dependencies: Optional[Iterable[Callable[..., Any]]] = None,
     ) -> None:
         """Registers a route for a specific URL path and HTTP method."""
         method = method.upper()
         full_path = _join_paths(self.prefix, path)
+        combined_deps = [*self.dependencies, *(dependencies or [])]
 
         assert not any(
             route.path == full_path and route.method == method for route in self.routes
         ), f"Duplicate route: {method} {full_path}"
 
-        self.routes.append(Route(full_path, handler, method))
+        self.routes.append(
+            Route(full_path, handler, method, dependencies=combined_deps)
+        )
 
     def route(
         self,
         path: str,
         method: Union[str, Iterable[str]] = "GET",
         methods: Optional[Iterable[str]] = None,
+        dependencies: Optional[Iterable[Callable[..., Any]]] = None,
     ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         """Decorator for registering a route handler function."""
         if methods is not None:
@@ -57,51 +70,66 @@ class Router:
 
         def wrapper(handler: Callable[..., Any]) -> Callable[..., Any]:
             for http_method in target_methods:
-                self.add_route(path, handler, http_method)
+                self.add_route(path, handler, http_method, dependencies=dependencies)
             return handler
 
         return wrapper
 
-    def include_router(self, router: "Router", prefix: str = "") -> None:
+    def include_router(
+        self,
+        router: "Router",
+        prefix: str = "",
+        dependencies: Optional[Iterable[Callable[..., Any]]] = None,
+    ) -> None:
         """Mounts all routes from another Router instance with an optional prefix."""
         if router is self:
             raise ValueError("Cannot include a router into itself.")
 
+        extra_deps = list(dependencies or [])
         for route in router.routes:
             full_path = _join_paths(prefix, route.path)
-            self.add_route(full_path, route.handler, method=route.method)
+            combined_deps = [*extra_deps, *route.dependencies]
+            self.add_route(
+                full_path,
+                route.handler,
+                method=route.method,
+                dependencies=combined_deps,
+            )
 
-    def get(self, path: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    def get(
+        self, path: str, dependencies: Optional[Iterable[Callable[..., Any]]] = None
+    ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         """Decorator for registering a GET route handler."""
-        return self.route(path, method="GET")
+        return self.route(path, method="GET", dependencies=dependencies)
 
-    def post(self, path: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    def post(
+        self, path: str, dependencies: Optional[Iterable[Callable[..., Any]]] = None
+    ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         """Decorator for registering a POST route handler."""
-        return self.route(path, method="POST")
+        return self.route(path, method="POST", dependencies=dependencies)
 
-    def put(self, path: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    def put(
+        self, path: str, dependencies: Optional[Iterable[Callable[..., Any]]] = None
+    ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         """Decorator for registering a PUT route handler."""
-        return self.route(path, method="PUT")
+        return self.route(path, method="PUT", dependencies=dependencies)
 
-    def patch(self, path: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    def patch(
+        self, path: str, dependencies: Optional[Iterable[Callable[..., Any]]] = None
+    ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         """Decorator for registering a PATCH route handler."""
-        return self.route(path, method="PATCH")
+        return self.route(path, method="PATCH", dependencies=dependencies)
 
-    def delete(self, path: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    def delete(
+        self, path: str, dependencies: Optional[Iterable[Callable[..., Any]]] = None
+    ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         """Decorator for registering a DELETE route handler."""
-        return self.route(path, method="DELETE")
+        return self.route(path, method="DELETE", dependencies=dependencies)
 
-    def resolve(
+    def resolve_route(
         self, request_path: str, request_method: str
-    ) -> Tuple[Optional[Callable[..., Any]], Dict[str, Any], Optional[int]]:
-        """Resolves a request path and method against registered routes.
-
-        Returns:
-            Tuple of (handler, kwargs, error_code).
-            If no match: (None, {}, 404).
-            If path matches but method disallowed: (None, {}, 405).
-            If matched: (handler, kwargs, None).
-        """
+    ) -> Tuple[Optional[Route], Dict[str, Any], Optional[int]]:
+        """Resolves a request path and method against registered Route objects."""
         path_exists = False
 
         for route in self.routes:
@@ -109,9 +137,17 @@ class Router:
             if kwargs is not None:
                 path_exists = True
                 if route.method == request_method.upper():
-                    return route.handler, kwargs, None
+                    return route, kwargs, None
 
         if path_exists:
             return None, {}, 405
 
         return None, {}, 404
+
+    def resolve(
+        self, request_path: str, request_method: str
+    ) -> Tuple[Optional[Callable[..., Any]], Dict[str, Any], Optional[int]]:
+        """Resolves a request path and method against registered routes."""
+        route, kwargs, error = self.resolve_route(request_path, request_method)
+        handler = route.handler if route is not None else None
+        return handler, kwargs, error

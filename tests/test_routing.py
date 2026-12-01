@@ -3,7 +3,8 @@ import uuid
 import pytest
 from webob import Request
 
-from routly import Router, RoutlyApp
+from routly import Router, RoutlyApp, redirect
+from routly.exceptions import Forbidden, Unauthorized
 from routly.routing.route import Route
 from routly.routing.router import Router
 
@@ -285,3 +286,82 @@ def test_router_route_decorator_supports_multiple_methods():
     assert (
         Request.blank("/legacy-list", method="PATCH").get_response(app).text == "PATCH"
     )
+
+
+def test_router_dependencies_guard_blocks_and_allows():
+    from routly.testing import TestClient
+
+    def require_token(request):
+        if request.headers.get("X-API-Key") != "secret":
+            raise Unauthorized("Missing API key")
+
+    app = RoutlyApp()
+    admin_router = Router(prefix="/admin", dependencies=[require_token])
+
+    @admin_router.get("/stats")
+    def stats(request):
+        return {"users": 10}
+
+    app.include_router(admin_router)
+    client = TestClient(app)
+
+    res_denied = client.get("/admin/stats", headers={"Accept": "application/json"})
+    assert res_denied.status_code == 401
+
+    res_ok = client.get(
+        "/admin/stats",
+        headers={"Accept": "application/json", "X-API-Key": "secret"},
+    )
+    assert res_ok.status_code == 200
+    assert res_ok.json == {"users": 10}
+    assert app.routes[0].handler.__name__ == "stats"
+
+
+def test_route_guard_early_response_and_execution_order():
+    from routly.testing import TestClient
+
+    events = []
+
+    def outer_guard(request):
+        events.append("outer")
+
+    def inner_guard(request):
+        events.append("inner")
+
+    def route_guard(request):
+        events.append("route")
+        if request.GET.get("redirect") == "1":
+            return redirect("/login")
+        if request.GET.get("block") == "1":
+            raise Forbidden("Blocked")
+
+    app = RoutlyApp()
+    sub_router = Router(prefix="/items", dependencies=[inner_guard])
+
+    @sub_router.get("/{item_id:int}", dependencies=[route_guard])
+    def get_item(request, item_id):
+        events.append("handler")
+        return {"item_id": item_id}
+
+    app.include_router(sub_router, prefix="/api", dependencies=[outer_guard])
+    client = TestClient(app)
+
+    res_ok = client.get("/api/items/5")
+    assert res_ok.status_code == 200
+    assert res_ok.json == {"item_id": 5}
+    assert events == ["outer", "inner", "route", "handler"]
+
+    events.clear()
+    res_redir = client.get("/api/items/5", params={"redirect": "1"})
+    assert res_redir.status_code == 302
+    assert res_redir.location.endswith("/login")
+    assert events == ["outer", "inner", "route"]
+
+    events.clear()
+    res_block = client.get(
+        "/api/items/5",
+        params={"block": "1"},
+        headers={"Accept": "application/json"},
+    )
+    assert res_block.status_code == 403
+    assert events == ["outer", "inner", "route"]

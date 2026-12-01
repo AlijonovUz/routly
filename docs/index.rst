@@ -5,15 +5,15 @@ Welcome to Routly
 
 Built on standard WSGI foundations with zero unnecessary overhead, Routly combines clean routing, automated content negotiation, enterprise-grade middleware security, and an interactive developer experience.
 
-.. admonition:: What's New in v0.2.0
+.. admonition:: What's New in v0.3.0
    :class: note
 
-   - :doc:`Command-Line Interface <cli>` — Scaffold starter projects, run the auto-reloading dev server, inspect routes, and generate secret keys.
-   - :ref:`Typed Path Converters <typed-path-converters>` — Built-in integer, float, slug, UUID, path, and string URL converters with compiled regex matching.
-   - :ref:`Modular Routers <modular-routers>` — Group endpoints with URL prefixes and mount routers across modules.
-   - :ref:`Multi-Method Routes <multi-method-routes>` — Bind multiple HTTP methods to a single route handler.
-   - :ref:`Custom Error Handlers <custom-error-handlers>` — Register custom responses for HTTP status codes or Python exceptions.
-   - :ref:`Lifecycle Hooks <application-lifecycle-hooks>` — Run setup and cleanup callbacks when the application starts or shuts down.
+   - :ref:`Logging Middleware <logging-middleware>` — Single-line structured console access logs with ANSI status colors and automatic ``wsgiref`` deduplication.
+   - :ref:`Rate Limiting <rate-limit-middleware>` — Thread-safe sliding-window ``RateLimitMiddleware`` and ``@rate_limit`` decorator with ``TooManyRequests`` (``429``) and ``Retry-After`` headers.
+   - :doc:`Built-in TestClient <testing>` — Framework-native HTTP test client with persistent cookie jars, JSON/form/query helpers, redirect following, and lifecycle context management.
+   - :ref:`Route Guards & Auth Decorators <route-guards>` — Dual-mode guards and FBV decorators (``is_authenticated``, ``login_required``, ``require_role``, ``require_permissions``, ``require_api_key``, ``require_https``) attachable to routers or endpoints via ``dependencies=[...]``.
+   - :ref:`Streaming & File Responses <streaming-and-file-responses>` — Lazy chunked ``StreamingResponse`` and ``FileResponse`` with automatic MIME detection, ``Content-Disposition`` sanitization, and ``GZipMiddleware`` stream protection.
+   - :ref:`Uploaded Media Files <media-uploads>` — Safe multipart ``request.files`` / ``UploadedFile`` uploads, ``TestClient(..., files=...)``, ``MEDIA_URL`` / ``MEDIA_ROOT`` dynamic serving, and the ``{{ media(...) }}`` template helper.
 
    Explore full details in :doc:`releases`.
 
@@ -104,6 +104,7 @@ Open ``http://127.0.0.1:8000`` in your web browser or test the API endpoints usi
    api
    middleware
    templates
+   testing
    settings
    deployment
    reference

@@ -9,9 +9,10 @@ import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, Optional, Set
-from wsgiref.simple_server import make_server
+from wsgiref.simple_server import WSGIRequestHandler, make_server
 
 from routly.conf import settings
+from routly.middleware.logging import LoggingMiddleware
 
 from routly.cli.templates import (
     GITIGNORE_TEMPLATE,
@@ -73,6 +74,14 @@ def _iter_watched_files(root: Path) -> Dict[Path, float]:
     return snapshots
 
 
+class _QuietWSGIHandler(WSGIRequestHandler):
+    """Suppresses default wsgiref access logs when LoggingMiddleware is active."""
+
+    def log_message(self, format: str, *args: Any) -> None:
+        """No-op override to avoid duplicate access logging."""
+        return None
+
+
 def _serve_once(app_target: str, host: str, port: int) -> int:
     """Starts the built-in WSGI development server for a single process."""
     try:
@@ -84,9 +93,15 @@ def _serve_once(app_target: str, host: str, port: int) -> int:
     if hasattr(app, "startup"):
         app.startup()
 
+    middlewares = getattr(getattr(app, "middleware", None), "middlewares", [])
+    has_logging = any(isinstance(mw, LoggingMiddleware) for mw in middlewares)
+    server_kwargs: Dict[str, Any] = (
+        {"handler_class": _QuietWSGIHandler} if has_logging else {}
+    )
+
     print(f"Routly development server running at http://{host}:{port} (Ctrl+C to quit)")
     try:
-        with make_server(host, port, app) as server:
+        with make_server(host, port, app, **server_kwargs) as server:
             server.serve_forever()
     except KeyboardInterrupt:
         print("\nServer stopped.")

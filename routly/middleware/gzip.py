@@ -26,6 +26,9 @@ class GZipMiddleware(BaseMiddleware):
         if "Content-Encoding" in response.headers:
             return response
 
+        if getattr(response, "is_streaming", False):
+            return response
+
         body: bytes = response.body
         if len(body) < self.min_length:
             return response

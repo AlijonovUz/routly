@@ -38,7 +38,7 @@ Generated Structure
    └── .gitignore
 
 - ``main.py``: Starter ``RoutlyApp`` with ``/`` and ``/api/health`` endpoints.
-- ``settings.py``: Pre-configured middleware stack, template loader, static path, and a freshly generated random ``SECRET_KEY``.
+- ``settings.py``: Annotated configuration with middleware pipeline, template loader, static and media paths (``STATIC_URL``/``STATIC_ROOT``, ``MEDIA_URL``/``MEDIA_ROOT``), documentation links, and a freshly generated random ``SECRET_KEY``.
 - ``templates/index.html``: Dark-mode welcome page with live ``/api/health`` testing.
 - ``static/css/styles.css``: Stylesheet linked via ``{{ static('css/styles.css') }}`` and served by WhiteNoise.
 

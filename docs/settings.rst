@@ -34,6 +34,12 @@ Core Settings
    * - ``STATIC_ROOT``
      - ``None``
      - Filesystem path to the directory containing static assets.
+   * - ``MEDIA_URL``
+     - ``"/media/"``
+     - URL prefix for serving dynamically uploaded user media files.
+   * - ``MEDIA_ROOT``
+     - ``None``
+     - Filesystem path to the directory where uploaded media files are stored.
 
 Security & Cookie Settings
 --------------------------
@@ -125,3 +131,38 @@ CORS & Compression Settings
    * - ``GZIP_COMPRESS_LEVEL``
      - ``6``
      - GZip compression level (``1`` to ``9``).
+
+Logging & Rate Limiting Settings
+--------------------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 22 48
+
+   * - Setting
+     - Default
+     - Description
+   * - ``LOGGING_ENABLED``
+     - ``True``
+     - Enables console request logs in ``LoggingMiddleware``.
+   * - ``LOGGING_COLORS``
+     - ``True``
+     - Enables ANSI color formatting based on HTTP status codes.
+   * - ``RATE_LIMIT_ENABLED``
+     - ``True``
+     - Enables per-IP rate limiting in ``RateLimitMiddleware``.
+   * - ``RATE_LIMIT_REQUESTS``
+     - ``100``
+     - Maximum requests allowed per client within ``RATE_LIMIT_WINDOW``.
+   * - ``RATE_LIMIT_WINDOW``
+     - ``60``
+     - Sliding time window duration in seconds.
+   * - ``RATE_LIMIT_SCOPE``
+     - ``"global"``
+     - Rate-limit key strategy (``"global"`` per IP or ``"endpoint"`` per IP and path).
+   * - ``RATE_LIMIT_EXEMPT_PATHS``
+     - ``[]``
+     - Exact URL paths or wildcard prefixes (e.g. ``["/webhooks/*"]``) excluded from global limiting.
+   * - ``API_KEYS``
+     - ``[]``
+     - List of valid API keys verified by ``require_api_key()`` from ``routly.decorators``.

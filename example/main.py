@@ -11,10 +11,12 @@ Showcases the key capabilities of the Routly microframework:
 
 import hashlib
 import hmac
+from pathlib import Path
 import secrets
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
-from routly import Request, Response, RoutlyApp, redirect
+from routly import Request, Response, RoutlyApp, UploadedFile, redirect
+from routly.conf import settings
 from routly.exceptions import BadRequest, NotFound
 
 app = RoutlyApp()
@@ -83,6 +85,26 @@ def add_item_form(request: Request) -> str:
 # ==============================================================================
 
 
+ALLOWED_AVATAR_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
+
+
+def save_user_avatar(avatar: UploadedFile) -> str:
+    """Validates and saves an uploaded avatar file under MEDIA_ROOT, returning its relative path."""
+    suffix = Path(avatar.filename).suffix.lower()
+    if suffix not in ALLOWED_AVATAR_EXTENSIONS:
+        raise ValueError(
+            "Faqat rasm fayllari (PNG, JPG, GIF, WEBP, SVG) yuklanishi mumkin."
+        )
+
+    media_root = Path(
+        getattr(settings, "MEDIA_ROOT", None)
+        or Path(__file__).resolve().parent / "media"
+    )
+    rel_path = f"avatars/{secrets.token_hex(8)}{suffix}"
+    avatar.save(media_root / rel_path)
+    return rel_path
+
+
 @app.get("/register")
 def register_page(request: Request) -> Union[str, Response]:
     """Displays the user registration form."""
@@ -128,11 +150,27 @@ def register_action(request: Request) -> Union[str, Response]:
             },
         )
 
+    avatar_path: Optional[str] = None
+    uploaded_avatar = request.files.get("avatar")
+    if uploaded_avatar is not None:
+        try:
+            avatar_path = save_user_avatar(uploaded_avatar)
+        except ValueError as exc:
+            return app.template(
+                "register.html",
+                {
+                    "error": str(exc),
+                    "username": username,
+                    "name": name,
+                },
+            )
+
     new_id: int = max(USERS.keys(), default=0) + 1
     user: Dict[str, Any] = {
         "id": new_id,
         "username": username,
         "name": name,
+        "avatar": avatar_path,
         "password_hash": hash_password(password),
     }
     USERS[new_id] = user
@@ -182,6 +220,29 @@ def dashboard_page(request: Request) -> Union[str, Response]:
 
     user = USERS[user_id]
     return app.template("dashboard.html", {"user": user})
+
+
+@app.post("/dashboard/avatar")
+def update_avatar_action(request: Request) -> Union[str, Response]:
+    """Uploads or replaces the logged-in user's profile avatar."""
+    user_id = request.session.get("user_id")
+    if not user_id or user_id not in USERS:
+        return redirect("/login")
+
+    user = USERS[user_id]
+    uploaded_avatar = request.files.get("avatar")
+    if uploaded_avatar is None:
+        return app.template(
+            "dashboard.html",
+            {"user": user, "avatar_error": "Iltimos, rasm faylini tanlang."},
+        )
+
+    try:
+        user["avatar"] = save_user_avatar(uploaded_avatar)
+    except ValueError as exc:
+        return app.template("dashboard.html", {"user": user, "avatar_error": str(exc)})
+
+    return redirect("/dashboard")
 
 
 # ==============================================================================

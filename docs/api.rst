@@ -86,6 +86,9 @@ Available Exceptions
    * - ``MethodNotAllowed``
      - ``405``
      - HTTP verb is not permitted for this route
+   * - ``TooManyRequests``
+     - ``429``
+     - Client exceeded the configured rate limit
    * - ``InternalServerError``
      - ``500``
      - Unhandled server error

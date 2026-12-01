@@ -11,10 +11,12 @@ Enable and order middleware in your ``settings.py`` file:
 .. code-block:: python
 
    MIDDLEWARE = [
+       "routly.middleware.logging.LoggingMiddleware",
        "routly.middleware.timing.ProcessTimeMiddleware",
        "routly.middleware.gzip.GZipMiddleware",
        "routly.middleware.security.SecurityMiddleware",
        "routly.middleware.cors.CorsMiddleware",
+       "routly.middleware.ratelimit.RateLimitMiddleware",
        "routly.middleware.session.SessionMiddleware",
        "routly.middleware.csrf.CsrfMiddleware",
    ]
@@ -77,11 +79,39 @@ Handles Cross-Origin Resource Sharing for decoupled frontends (React, Vue, mobil
 Compresses response payloads on the fly for clients that send ``Accept-Encoding: gzip``:
 
 - Only compresses responses with body sizes exceeding ``GZIP_MIN_LENGTH`` (default ``200`` bytes).
+- Automatically skips ``StreamingResponse`` and ``FileResponse`` payloads so large streams are never buffered in memory.
 
 6. ProcessTimeMiddleware
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 Measures request execution duration using ``time.perf_counter()`` and appends the ``X-Process-Time`` diagnostic header to responses.
+
+.. _logging-middleware:
+
+7. LoggingMiddleware
+~~~~~~~~~~~~~~~~~~~~
+
+Outputs formatted single-line console request logs including timestamp, status code (with optional ANSI colors via ``LOGGING_COLORS``), HTTP method, path, execution latency in milliseconds, and client IP. When enabled alongside ``routly runserver``, duplicate ``wsgiref`` access logs are suppressed automatically.
+
+.. _rate-limit-middleware:
+
+8. RateLimitMiddleware & ``@rate_limit``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Enforces a thread-safe sliding-window rate limit globally or per endpoint (configured via ``RATE_LIMIT_REQUESTS``, ``RATE_LIMIT_WINDOW``, ``RATE_LIMIT_SCOPE``, and ``RATE_LIMIT_EXEMPT_PATHS``):
+
+- Attaches ``X-RateLimit-Limit`` and ``X-RateLimit-Remaining`` headers to responses.
+- Raises ``TooManyRequests`` (HTTP ``429``) with a ``Retry-After`` header when the threshold is exceeded.
+- Use the ``@rate_limit(...)`` decorator for stricter limits or shared scopes on specific FBV endpoints:
+
+.. code-block:: python
+
+   from routly.decorators import rate_limit
+
+   @app.post("/login")
+   @rate_limit(requests=5, window=60, scope="auth")
+   def login(request: Request) -> dict:
+       return {"ok": True}
 
 Writing Custom Middleware
 -------------------------

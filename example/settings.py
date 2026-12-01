@@ -28,6 +28,8 @@ ALLOWED_HOSTS = ["127.0.0.1", "localhost", "*"]
 # Middlewares process requests in order (top to bottom), and responses in
 # reverse order (bottom to top), following the classic onion architecture.
 MIDDLEWARE = [
+    # Logs incoming HTTP requests with status code, duration, and client IP
+    "routly.middleware.logging.LoggingMiddleware",
     # Measures and attaches the X-Process-Time execution header
     "routly.middleware.timing.ProcessTimeMiddleware",
     # Automatically compresses response bodies with GZip if supported
@@ -36,6 +38,8 @@ MIDDLEWARE = [
     "routly.middleware.security.SecurityMiddleware",
     # Handles Cross-Origin Resource Sharing (CORS) and preflight OPTIONS
     "routly.middleware.cors.CorsMiddleware",
+    # Protects endpoints against abuse using a sliding-window IP rate limit
+    "routly.middleware.ratelimit.RateLimitMiddleware",
     # Tamper-proof, cryptographically signed cookie session management
     "routly.middleware.session.SessionMiddleware",
     # Cross-Site Request Forgery (CSRF) protection for unsafe HTTP methods
@@ -52,8 +56,15 @@ TEMPLATES = [
 
 # Static files (CSS, JavaScript, Images)
 # Native WhiteNoise delivery serves files from STATIC_ROOT at STATIC_URL.
+# See: https://routly.readthedocs.io/en/latest/templates.html
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "static"
+
+# Media files (User-uploaded avatars, documents, photos)
+# Served dynamically from MEDIA_ROOT at MEDIA_URL via FileResponse.
+# See: https://routly.readthedocs.io/en/latest/templates.html#media-uploads
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 # Cross-Origin Resource Sharing (CORS) settings
 # CORS_ALLOWED_ORIGINS: List of origins permitted to make cross-origin requests.
@@ -77,3 +88,19 @@ CSRF_COOKIE_SECURE = False
 # Response compression threshold (GZipMiddleware)
 # Minimum response body size in bytes before GZip compression is triggered.
 GZIP_MIN_LENGTH = 200
+
+# Request logging (LoggingMiddleware)
+# LOGGING_ENABLED: Enables formatted console logs for each HTTP request.
+# LOGGING_COLORS: Adds ANSI color highlighting based on HTTP status codes.
+LOGGING_ENABLED = True
+LOGGING_COLORS = True
+
+# Rate limiting (RateLimitMiddleware)
+# Limits requests per client IP within a sliding time window in seconds.
+# RATE_LIMIT_SCOPE: 'global' (per IP across all routes) or 'endpoint' (per IP and path).
+# RATE_LIMIT_EXEMPT_PATHS: Exact paths or prefix wildcards (e.g. ['/webhooks/*']) excluded.
+RATE_LIMIT_ENABLED = True
+RATE_LIMIT_REQUESTS = 100
+RATE_LIMIT_WINDOW = 60
+RATE_LIMIT_SCOPE = "global"
+RATE_LIMIT_EXEMPT_PATHS = []

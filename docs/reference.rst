@@ -88,6 +88,45 @@ Middleware
    :undoc-members:
    :show-inheritance:
 
+.. automodule:: routly.middleware.logging
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. automodule:: routly.middleware.ratelimit
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Decorators
+----------
+
+.. automodule:: routly.decorators.auth
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. automodule:: routly.decorators.ratelimit
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Utilities
+---------
+
+.. automodule:: routly.utils.http
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Testing
+-------
+
+.. automodule:: routly.testing.client
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 Templating & Configuration
 --------------------------
 

@@ -1,6 +1,6 @@
 import re
 import uuid
-from typing import Any, Callable, Dict, Optional, Pattern, Tuple
+from typing import Any, Callable, Dict, Optional, Pattern, Tuple, List, Iterable
 
 PARAM_PATTERN: Pattern[str] = re.compile(
     r"\{([a-zA-Z_][a-zA-Z0-9_]*)(?::([a-zA-Z_][a-zA-Z0-9_]*))?\}"
@@ -46,12 +46,17 @@ class Route:
     """Represents an HTTP route mapping a URL pattern to a handler function."""
 
     def __init__(
-        self, path: str, handler: Callable[..., Any], method: str = "GET"
+        self,
+        path: str,
+        handler: Callable[..., Any],
+        method: str = "GET",
+        dependencies: Optional[Iterable[Callable[..., Any]]] = None,
     ) -> None:
         """Initializes a route with a URL path pattern, handler, and HTTP method."""
         self.path: str = path
         self.handler: Callable[..., Any] = handler
         self.method: str = method.upper()
+        self.dependencies: List[Callable[..., Any]] = list(dependencies or [])
         self._regex, self._converters = _compile_path(path)
 
     def match_path(self, request_path: str) -> Optional[Dict[str, Any]]:

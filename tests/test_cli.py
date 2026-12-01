@@ -51,7 +51,11 @@ def test_cli_create_named_project(tmp_path, monkeypatch, capsys):
     assert (project_dir / "static" / "css" / "styles.css").is_file()
     assert (project_dir / ".gitignore").is_file()
     assert "myblog" in (project_dir / "main.py").read_text(encoding="utf-8")
-    assert "myblog" in (project_dir / "settings.py").read_text(encoding="utf-8")
+    settings_text = (project_dir / "settings.py").read_text(encoding="utf-8")
+    assert "myblog" in settings_text
+    assert "MEDIA_URL" in settings_text
+    assert "MEDIA_ROOT" in settings_text
+    assert "https://routly.readthedocs.io/" in settings_text
     assert "cd myblog" in captured.out
 
 

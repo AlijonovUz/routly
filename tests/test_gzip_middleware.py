@@ -1,6 +1,6 @@
 import gzip
 from webob import Request
-from routly import RoutlyApp
+from routly import FileResponse, RoutlyApp, StreamingResponse
 from routly.middleware.gzip import GZipMiddleware
 
 
@@ -60,3 +60,44 @@ def test_gzip_skips_small_payload():
     assert res.status_code == 200
     assert "Content-Encoding" not in res.headers
     assert res.text == small_text
+
+
+def test_gzip_skips_streaming_and_file_responses(tmp_path):
+    app = RoutlyApp()
+    app.add_middleware(GZipMiddleware)
+
+    large_payload = ("Routly Stream " * 100).encode("utf-8")
+    consumed_chunks = []
+
+    def generate():
+        for i in range(0, len(large_payload), 64):
+            chunk = large_payload[i : i + 64]
+            consumed_chunks.append(chunk)
+            yield chunk
+
+    sample_file = tmp_path / "big.txt"
+    sample_file.write_bytes(large_payload)
+
+    @app.get("/stream")
+    def stream_handler(request):
+        return StreamingResponse(generate(), content_type="text/plain")
+
+    @app.get("/file")
+    def file_handler(request):
+        return FileResponse(sample_file)
+
+    stream_req = Request.blank("/stream", headers={"Accept-Encoding": "gzip"})
+    stream_res = stream_req.get_response(app)
+
+    assert stream_res.status_code == 200
+    assert "Content-Encoding" not in stream_res.headers
+    assert len(consumed_chunks) == 0
+    assert stream_res.body == large_payload
+    assert len(consumed_chunks) > 1
+
+    file_req = Request.blank("/file", headers={"Accept-Encoding": "gzip"})
+    file_res = file_req.get_response(app)
+
+    assert file_res.status_code == 200
+    assert "Content-Encoding" not in file_res.headers
+    assert file_res.body == large_payload

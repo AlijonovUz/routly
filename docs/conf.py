@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.abspath(".."))
 import routly
 
 project = "Routly"
-copyright = "2026, Abdulbosit Alijonov"
+copyright = "2026 Routly"
 author = "Abdulbosit Alijonov"
 release = getattr(routly, "__version__", "0.1.2")
 version = ".".join(release.split(".")[:2])

@@ -27,9 +27,10 @@
 
 ## Key Features
 
-- **Expressive & Typed Routing:** Compiled regex path matching with typed converters (`/users/{id:int}`, `float`, `slug`, `uuid`, `path`), multi-method routes, and modular `Router(prefix=...)` mounting via `include_router`.
+- **Expressive & Typed Routing:** Compiled regex path matching with typed converters (`/users/{id:int}`, `float`, `slug`, `uuid`, `path`), multi-method routes, per-router/route `dependencies=[...]`, and modular `Router(prefix=...)` mounting via `include_router`.
 - **Built-In CLI (`routly`):** Scaffold projects (`routly create`), run an auto-reloading dev server (`routly runserver --reload`), inspect routes (`routly routes`), and generate secret keys (`routly secretkey`).
-- **First-Class REST APIs:** Native serialization for Python dictionaries and lists to `application/json`, plus HTTP status tuples (`{"ok": True}, 201`).
+- **First-Class REST APIs & Streaming:** Native serialization for Python dictionaries and lists to `application/json`, HTTP status tuples (`{"ok": True}, 201`), plus chunked `StreamingResponse` and `FileResponse` with MIME detection.
+- **Dual-Mode Access Decorators:** Protect routes via `@login_required`, `@require_role`, `@require_permissions`, `@require_api_key`, `@require_https`, or `@rate_limit` as decorators or router guards.
 - **Standard HTTP Verbs:** Intuitive decorators (`@app.get`, `@app.post`, `@app.put`, `@app.patch`, `@app.delete`, `@app.route`).
 - **Lifecycle & Custom Error Handling:** Thread-safe `@app.on_startup` / `@app.on_shutdown` hooks and `@app.error_handler(...)` for status codes or exception classes.
 - **Modular Middleware Onion:**
@@ -37,11 +38,13 @@
   - `CsrfMiddleware`: Double-submit cookie defense for state-changing HTTP methods.
   - `SessionMiddleware`: Tamper-proof, HMAC-SHA256 cryptographically signed cookies.
   - `CorsMiddleware`: Cross-Origin Resource Sharing with customizable origins and preflight handling.
-  - `GZipMiddleware`: On-the-fly response payload compression.
+  - `GZipMiddleware`: On-the-fly response payload compression (automatically skipping streaming responses).
   - `ProcessTimeMiddleware`: High-precision latency diagnostics in `X-Process-Time`.
+  - `LoggingMiddleware`: Single-line structured console access logs with ANSI status colors and client IP tracking.
+  - `RateLimitMiddleware`: Thread-safe sliding-window rate limiting with `429 TooManyRequests` and `Retry-After` headers.
 - **Intelligent Content Negotiation:** API endpoints receive clean JSON errors, while browser clients get an interactive developer error screen.
 - **Tailwind Dark-Mode Debugger:** Visual traceback inspection with one-click clipboard copying and client headers display.
-- **Integrated Templating:** Jinja2 rendering equipped with `{{ static(...) }}` and `{{ csrf_input() }}` helpers.
+- **Integrated Templating & Media Uploads:** Jinja2 rendering with `{{ static(...) }}`, `{{ media(...) }}`, and `{{ csrf_input() }}` helpers, plus `request.files` (`UploadedFile`) uploads and dynamic `MEDIA_ROOT` delivery.
 - **Built-in Static Delivery:** Seamless asset serving powered by WhiteNoise.
 - **WSGI Standard:** Deploy directly on Gunicorn, uWSGI, Granian, or Waitress.
 
@@ -75,7 +78,7 @@ python example/main.py
 
 ## Testing
 
-Run the comprehensive unit test suite with pytest:
+Use the built-in `routly.testing.TestClient` for in-process endpoint testing with persistent cookies, JSON helpers, and redirect following, and run the test suite with pytest:
 
 ```bash
 pytest tests/

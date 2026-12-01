@@ -5,6 +5,8 @@ from routly.exceptions.exceptions import (
     Forbidden,
     NotFound,
     MethodNotAllowed,
+    UnprocessableEntity,
+    TooManyRequests,
     InternalServerError,
     abort,
 )
@@ -17,6 +19,8 @@ __all__ = [
     "Forbidden",
     "NotFound",
     "MethodNotAllowed",
+    "UnprocessableEntity",
+    "TooManyRequests",
     "InternalServerError",
     "abort",
     "render_exception",
