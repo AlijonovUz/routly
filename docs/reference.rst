@@ -105,3 +105,16 @@ Templating & Configuration
    :members:
    :undoc-members:
    :show-inheritance:
+
+Command-Line Interface
+----------------------
+
+.. automodule:: routly.cli.main
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. automodule:: routly.cli.commands
+   :members:
+   :undoc-members:
+   :show-inheritance:

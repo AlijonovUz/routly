@@ -16,12 +16,16 @@ class TemplateEngine:
             template_dirs.extend(config.get("DIRS", []))
 
         if template_dirs:
-            self.env: Optional[Environment] = Environment(loader=FileSystemLoader(template_dirs))
+            self.env: Optional[Environment] = Environment(
+                loader=FileSystemLoader(template_dirs)
+            )
             self.env.globals.update(DEFAULT_HELPERS)
         else:
             self.env = None
 
-    def render(self, template_name: str, context: Optional[Dict[str, Any]] = None) -> str:
+    def render(
+        self, template_name: str, context: Optional[Dict[str, Any]] = None
+    ) -> str:
         """Renders a Jinja2 template with the given context dictionary."""
         if self.env is None:
             raise RuntimeError(

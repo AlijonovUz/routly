@@ -43,7 +43,11 @@ def test_cors_preflight_options_success():
 
 
 def test_cors_restricted_origins_allowed():
-    orig_origins = settings.CORS_ALLOWED_ORIGINS if hasattr(settings, "CORS_ALLOWED_ORIGINS") else None
+    orig_origins = (
+        settings.CORS_ALLOWED_ORIGINS
+        if hasattr(settings, "CORS_ALLOWED_ORIGINS")
+        else None
+    )
     try:
         settings.CORS_ALLOWED_ORIGINS = ["http://trusted.com"]
         app = RoutlyApp()
@@ -66,7 +70,11 @@ def test_cors_restricted_origins_allowed():
 
 
 def test_cors_restricted_origins_disallowed_preflight():
-    orig_origins = settings.CORS_ALLOWED_ORIGINS if hasattr(settings, "CORS_ALLOWED_ORIGINS") else None
+    orig_origins = (
+        settings.CORS_ALLOWED_ORIGINS
+        if hasattr(settings, "CORS_ALLOWED_ORIGINS")
+        else None
+    )
     try:
         settings.CORS_ALLOWED_ORIGINS = ["http://trusted.com"]
         app = RoutlyApp()
@@ -88,7 +96,11 @@ def test_cors_restricted_origins_disallowed_preflight():
 
 
 def test_cors_credentials_enabled():
-    orig_cred = settings.CORS_ALLOWED_CREDENTIALS if hasattr(settings, "CORS_ALLOWED_CREDENTIALS") else None
+    orig_cred = (
+        settings.CORS_ALLOWED_CREDENTIALS
+        if hasattr(settings, "CORS_ALLOWED_CREDENTIALS")
+        else None
+    )
     try:
         settings.CORS_ALLOWED_CREDENTIALS = True
         app = RoutlyApp()

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "routly"
-version = "0.1.2"
+version = "0.2.0"
 description = "A lightweight, modern Python microframework for Web & REST APIs"
 readme = "README.md"
 license = { text = "MIT" }
@@ -42,7 +42,6 @@ classifiers = [
 ]
 dependencies = [
     "WebOb>=1.8.0",
-    "parse>=1.20.0",
     "jinja2>=3.1.0",
     "whitenoise>=6.0.0"
 ]
@@ -52,6 +51,9 @@ dev = [
     "pytest>=8.0.0",
     "gunicorn>=21.0.0"
 ]
+
+[project.scripts]
+routly = "routly.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/AlijonovUz/routly"

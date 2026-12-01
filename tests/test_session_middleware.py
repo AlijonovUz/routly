@@ -15,7 +15,10 @@ def test_session_set_and_persisted():
 
     @app.get("/me")
     def me_handler(request):
-        return {"user_id": request.session.get("user_id"), "username": request.session.get("username")}
+        return {
+            "user_id": request.session.get("user_id"),
+            "username": request.session.get("username"),
+        }
 
     req1 = Request.blank("/login")
     res1 = req1.get_response(app)
@@ -57,7 +60,11 @@ def test_session_clear_deletes_cookie():
 
     assert res2.status_code == 200
     set_cookie_header = res2.headers.get("Set-Cookie", "")
-    assert 'session=""' in set_cookie_header or "Max-Age=0" in set_cookie_header or "expires=" in set_cookie_header.lower()
+    assert (
+        'session=""' in set_cookie_header
+        or "Max-Age=0" in set_cookie_header
+        or "expires=" in set_cookie_header.lower()
+    )
 
 
 def test_session_tampered_cookie_ignored():

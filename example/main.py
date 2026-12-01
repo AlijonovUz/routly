@@ -31,6 +31,7 @@ ITEMS: Dict[int, Dict[str, Any]] = {
 # Security & Password Utilities
 # ==============================================================================
 
+
 def hash_password(password: str) -> str:
     """Hashes a password using PBKDF2-HMAC-SHA256 with a unique random salt."""
     salt: str = secrets.token_hex(16)
@@ -54,6 +55,7 @@ def verify_password(password: str, hashed: str) -> bool:
 # ==============================================================================
 # Web Views & Templating
 # ==============================================================================
+
 
 @app.get("/")
 def index(request: Request) -> str:
@@ -80,6 +82,7 @@ def add_item_form(request: Request) -> str:
 # Authentication & Session Management
 # ==============================================================================
 
+
 @app.get("/register")
 def register_page(request: Request) -> Union[str, Response]:
     """Displays the user registration form."""
@@ -98,19 +101,31 @@ def register_action(request: Request) -> Union[str, Response]:
     if not username or not name or not password:
         return app.template(
             "register.html",
-            {"error": "Barcha maydonlarni to'ldirish shart.", "username": username, "name": name},
+            {
+                "error": "Barcha maydonlarni to'ldirish shart.",
+                "username": username,
+                "name": name,
+            },
         )
 
     if any(u["username"] == username for u in USERS.values()):
         return app.template(
             "register.html",
-            {"error": "Bu foydalanuvchi nomi band.", "username": username, "name": name},
+            {
+                "error": "Bu foydalanuvchi nomi band.",
+                "username": username,
+                "name": name,
+            },
         )
 
     if len(password) < 6:
         return app.template(
             "register.html",
-            {"error": "Parol kamida 6 ta belgidan iborat bo'lishi kerak.", "username": username, "name": name},
+            {
+                "error": "Parol kamida 6 ta belgidan iborat bo'lishi kerak.",
+                "username": username,
+                "name": name,
+            },
         )
 
     new_id: int = max(USERS.keys(), default=0) + 1
@@ -172,6 +187,7 @@ def dashboard_page(request: Request) -> Union[str, Response]:
 # ==============================================================================
 # REST API Endpoints
 # ==============================================================================
+
 
 @app.get("/api/items")
 def list_items(request: Request) -> List[Dict[str, Any]]:
@@ -244,6 +260,7 @@ def session_demo(request: Request) -> Dict[str, Any]:
 # ==============================================================================
 # Debugger Demonstration
 # ==============================================================================
+
 
 @app.get("/crash")
 def crash(request: Request) -> None:

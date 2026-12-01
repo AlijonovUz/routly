@@ -1,4 +1,9 @@
+import uuid
+
 import pytest
+from webob import Request
+
+from routly import Router, RoutlyApp
 from routly.routing.route import Route
 from routly.routing.router import Router
 
@@ -77,3 +82,206 @@ def test_router_resolve():
     handler, kwargs, error = router.resolve("/unknown", "GET")
     assert handler is None
     assert error == 404
+
+
+def test_route_int_converter():
+    route = Route("/users/{id:int}", lambda req: None)
+
+    params = route.match_path("/users/42")
+    assert params == {"id": 42}
+    assert isinstance(params["id"], int)
+    assert route.match_path("/users/abc") is None
+    assert route.match_path("/users/12.5") is None
+
+
+def test_route_float_converter():
+    route = Route("/price/{amount:float}", lambda req: None)
+
+    assert route.match_path("/price/19.99") == {"amount": 19.99}
+    assert route.match_path("/price/10") == {"amount": 10.0}
+    assert isinstance(route.match_path("/price/10")["amount"], float)
+    assert route.match_path("/price/free") is None
+
+
+def test_route_slug_and_str_converters():
+    slug_route = Route("/posts/{slug:slug}", lambda req: None)
+    assert slug_route.match_path("/posts/my-first_post-2026") == {
+        "slug": "my-first_post-2026"
+    }
+    assert slug_route.match_path("/posts/invalid.slug") is None
+
+    str_route = Route("/hello/{name}", lambda req: None)
+    assert str_route.match_path("/hello/abdulbosit") == {"name": "abdulbosit"}
+    assert str_route.match_path("/hello/a/b") is None
+
+
+def test_route_uuid_converter():
+    uid = uuid.uuid4()
+    route = Route("/items/{uid:uuid}", lambda req: None)
+
+    params = route.match_path(f"/items/{uid}")
+    assert params == {"uid": uid}
+    assert isinstance(params["uid"], uuid.UUID)
+    assert route.match_path("/items/not-a-uuid") is None
+
+
+def test_route_path_converter():
+    route = Route("/files/{filepath:path}", lambda req: None)
+
+    assert route.match_path("/files/css/app/styles.css") == {
+        "filepath": "css/app/styles.css"
+    }
+    assert route.match_path("/files/") is None
+
+
+def test_route_multiple_typed_params_with_trailing_literal():
+    route = Route("/users/{id:int}/posts/{slug:slug}/comments", lambda req: None)
+
+    assert route.match_path("/users/7/posts/hello-world/comments") == {
+        "id": 7,
+        "slug": "hello-world",
+    }
+    assert route.match_path("/users/7/posts/hello-world/likes") is None
+
+
+def test_route_escapes_literal_dots():
+    route = Route("/api/v1.0/status", lambda req: None)
+
+    assert route.match_path("/api/v1.0/status") == {}
+    assert route.match_path("/api/v1X0/status") is None
+
+
+def test_route_unknown_converter_raises_value_error():
+    with pytest.raises(ValueError, match="Unknown converter"):
+        Route("/items/{flag:bool}", lambda req: None)
+
+
+def test_app_typed_route_end_to_end():
+    app = RoutlyApp()
+
+    @app.get("/orders/{order_id:int}")
+    def get_order(request, order_id):
+        return {"order_id": order_id, "type": type(order_id).__name__}
+
+    res_ok = Request.blank("/orders/105").get_response(app)
+    assert res_ok.status_code == 200
+    assert res_ok.json == {"order_id": 105, "type": "int"}
+
+    res_not_found = Request.blank("/orders/abc").get_response(app)
+    assert res_not_found.status_code == 404
+
+
+def test_router_with_prefix_normalizes_paths():
+    router = Router(prefix="users/")
+
+    @router.get("")
+    def list_users(request):
+        return []
+
+    @router.get("/")
+    def list_users_slash(request):
+        return []
+
+    @router.get("/{user_id:int}")
+    def get_user(request, user_id):
+        return {"id": user_id}
+
+    paths = [route.path for route in router.routes]
+    assert paths == ["/users", "/users/", "/users/{user_id:int}"]
+
+
+def test_app_include_router_mounts_routes():
+    app = RoutlyApp()
+    users_router = Router(prefix="/users")
+
+    @users_router.get("")
+    def list_users(request):
+        return {"users": ["ali", "vali"]}
+
+    @users_router.get("/{user_id:int}")
+    def get_user(request, user_id):
+        return {"user_id": user_id}
+
+    app.include_router(users_router, prefix="/api/v1/")
+
+    res_list = Request.blank("/api/v1/users").get_response(app)
+    assert res_list.status_code == 200
+    assert res_list.json == {"users": ["ali", "vali"]}
+
+    res_item = Request.blank("/api/v1/users/42").get_response(app)
+    assert res_item.status_code == 200
+    assert res_item.json == {"user_id": 42}
+
+
+def test_include_nested_routers():
+    app = RoutlyApp()
+    api_router = Router(prefix="/api")
+    items_router = Router(prefix="/items")
+
+    @items_router.get("")
+    def list_items(request):
+        return ["book"]
+
+    api_router.include_router(items_router, prefix="/v1")
+    app.include_router(api_router)
+
+    res = Request.blank("/api/v1/items").get_response(app)
+    assert res.status_code == 200
+    assert res.json == ["book"]
+
+
+def test_include_router_duplicate_route_raises():
+    app = RoutlyApp()
+    sub_router = Router(prefix="/items")
+
+    @app.get("/api/items")
+    def existing_handler(request):
+        return "existing"
+
+    @sub_router.get("")
+    def duplicate_handler(request):
+        return "duplicate"
+
+    with pytest.raises(AssertionError, match="Duplicate route"):
+        app.include_router(sub_router, prefix="/api")
+
+
+def test_include_router_self_inclusion_raises():
+    router = Router(prefix="/api")
+
+    with pytest.raises(ValueError, match="Cannot include a router into itself"):
+        router.include_router(router)
+
+
+def test_router_route_decorator_supports_multiple_methods():
+    app = RoutlyApp()
+
+    @app.route("/profile", methods=["GET", "POST"])
+    def profile(request):
+        return {"method": request.method}
+
+    @app.route("/single-str", methods="DELETE")
+    def single_str(request):
+        return "deleted"
+
+    @app.route("/legacy-list", method=["PUT", "PATCH"])
+    def legacy_list(request):
+        return request.method
+
+    assert Request.blank("/profile", method="GET").get_response(app).json == {
+        "method": "GET"
+    }
+    assert Request.blank("/profile", method="POST").get_response(app).json == {
+        "method": "POST"
+    }
+    assert (
+        Request.blank("/profile", method="DELETE").get_response(app).status_code == 405
+    )
+    assert (
+        Request.blank("/single-str", method="DELETE").get_response(app).text
+        == "deleted"
+    )
+    assert Request.blank("/legacy-list", method="PUT").get_response(app).text == "PUT"
+    assert (
+        Request.blank("/legacy-list", method="PATCH").get_response(app).text == "PATCH"
+    )

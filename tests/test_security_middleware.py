@@ -58,7 +58,10 @@ def test_security_middleware_hsts():
         req = Request.blank("/hsts")
         res = req.get_response(app)
 
-        assert res.headers.get("Strict-Transport-Security") == "max-age=31536000; includeSubDomains"
+        assert (
+            res.headers.get("Strict-Transport-Security")
+            == "max-age=31536000; includeSubDomains"
+        )
     finally:
         settings.SECURE_HSTS_SECONDS = orig_hsts
         settings.SECURE_HSTS_INCLUDE_SUBDOMAINS = orig_sub

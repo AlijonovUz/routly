@@ -1,5 +1,6 @@
 import importlib
 import os
+import sys
 from pathlib import Path
 from typing import Any, List, Optional, Union
 
@@ -30,10 +31,15 @@ class Settings:
         self.CSRF_COOKIE_SAMESITE: str = "Lax"
         self.CSRF_COOKIE_SECURE: bool = False
 
+        self._loaded_module: Optional[str] = None
         self._setup()
 
     def _setup(self) -> None:
         """Discovers and imports the user settings module specified by ROUTLY_SETTINGS_MODULE."""
+        cwd: str = os.getcwd()
+        if cwd not in sys.path:
+            sys.path.insert(0, cwd)
+
         settings_module: str = os.environ.get("ROUTLY_SETTINGS_MODULE", "settings")
 
         try:
@@ -42,6 +48,7 @@ class Settings:
             for key in dir(user_settings):
                 if key.isupper():
                     setattr(self, key, getattr(user_settings, key))
+            self._loaded_module = settings_module
         except ImportError:
             pass
 

@@ -107,3 +107,21 @@ When an exception occurs:
      }
 
 - If the client is a browser in ``DEBUG = True`` mode, Routly presents an interactive dark-mode debugger screen powered by Tailwind CSS.
+
+.. _custom-error-handlers:
+
+Custom Error Handlers
+---------------------
+
+Register custom handlers for specific HTTP status codes or Python exception classes using ``@app.error_handler(...)``:
+
+.. code-block:: python
+
+   @app.error_handler(404)
+   def not_found_page(request: Request, exc: Exception):
+       return app.template("404.html"), 404
+
+   @app.error_handler(ZeroDivisionError)
+   def division_error(request: Request, exc: ZeroDivisionError):
+       return {"error": "Cannot divide by zero"}, 400
+

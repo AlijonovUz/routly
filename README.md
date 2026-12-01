@@ -27,9 +27,11 @@
 
 ## Key Features
 
-- **Expressive Routing:** Dynamic path matching with typed parameter extraction (`/posts/{slug}`).
+- **Expressive & Typed Routing:** Compiled regex path matching with typed converters (`/users/{id:int}`, `float`, `slug`, `uuid`, `path`), multi-method routes, and modular `Router(prefix=...)` mounting via `include_router`.
+- **Built-In CLI (`routly`):** Scaffold projects (`routly create`), run an auto-reloading dev server (`routly runserver --reload`), inspect routes (`routly routes`), and generate secret keys (`routly secretkey`).
 - **First-Class REST APIs:** Native serialization for Python dictionaries and lists to `application/json`, plus HTTP status tuples (`{"ok": True}, 201`).
-- **Standard HTTP Verbs:** Intuitive decorators (`@app.get`, `@app.post`, `@app.put`, `@app.patch`, `@app.delete`).
+- **Standard HTTP Verbs:** Intuitive decorators (`@app.get`, `@app.post`, `@app.put`, `@app.patch`, `@app.delete`, `@app.route`).
+- **Lifecycle & Custom Error Handling:** Thread-safe `@app.on_startup` / `@app.on_shutdown` hooks and `@app.error_handler(...)` for status codes or exception classes.
 - **Modular Middleware Onion:**
   - `SecurityMiddleware`: Domain whitelisting (`ALLOWED_HOSTS`), clickjacking defense (`X-Frame-Options`), MIME-sniffing prevention, and HSTS.
   - `CsrfMiddleware`: Double-submit cookie defense for state-changing HTTP methods.

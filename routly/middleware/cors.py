@@ -68,7 +68,11 @@ class CorsMiddleware(BaseMiddleware):
         return response
 
     def _apply_cors_headers(
-        self, request: Request, response: Response, origin: str, is_preflight: bool = False
+        self,
+        request: Request,
+        response: Response,
+        origin: str,
+        is_preflight: bool = False,
     ) -> None:
         """Applies configured CORS headers to the response."""
         if self.allow_credentials:
@@ -87,12 +91,16 @@ class CorsMiddleware(BaseMiddleware):
             response.headers["Vary"] = "Origin"
 
         if is_preflight:
-            response.headers["Access-Control-Allow-Methods"] = ", ".join(self.allow_methods)
+            response.headers["Access-Control-Allow-Methods"] = ", ".join(
+                self.allow_methods
+            )
 
             req_headers = request.headers.get("Access-Control-Request-Headers")
             if "*" in self.allow_headers:
                 response.headers["Access-Control-Allow-Headers"] = req_headers or "*"
             else:
-                response.headers["Access-Control-Allow-Headers"] = ", ".join(self.allow_headers)
+                response.headers["Access-Control-Allow-Headers"] = ", ".join(
+                    self.allow_headers
+                )
 
             response.headers["Access-Control-Max-Age"] = str(self.max_age)

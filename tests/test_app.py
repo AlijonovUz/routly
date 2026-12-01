@@ -164,3 +164,93 @@ def test_app_debug_mode_404_and_405(app, client):
         assert "Method Not Allowed" in res_405.text
     finally:
         settings.DEBUG = orig_debug
+
+
+def test_app_custom_status_error_handlers(app, client):
+    @app.error_handler(404)
+    def custom_404(request, exc):
+        return "Custom 404 Page"
+
+    @app.error_handler(405)
+    def custom_405(request, exc):
+        return {"error": "custom_method_not_allowed"}, 405
+
+    @app.get("/ping")
+    def ping(request):
+        return "pong"
+
+    res_404 = client.get("/does-not-exist")
+    assert res_404.status_code == 404
+    assert res_404.text == "Custom 404 Page"
+
+    res_405 = client.post("/ping")
+    assert res_405.status_code == 405
+    assert res_405.json == {"error": "custom_method_not_allowed"}
+
+
+def test_app_custom_exception_class_error_handler(app, client):
+    class CustomDomainError(Exception):
+        pass
+
+    @app.error_handler(ZeroDivisionError)
+    def handle_zero_div(request, exc):
+        return {"error": "division_by_zero"}, 400
+
+    @app.error_handler(500)
+    def handle_500(request, exc):
+        return {"error": "handled_500"}, 500
+
+    @app.get("/zero")
+    def zero_view(request):
+        return 1 / 0
+
+    @app.get("/domain-err")
+    def domain_err_view(request):
+        raise CustomDomainError("boom")
+
+    res_zero = client.get("/zero")
+    assert res_zero.status_code == 400
+    assert res_zero.json == {"error": "division_by_zero"}
+
+    res_500 = client.get("/domain-err")
+    assert res_500.status_code == 500
+    assert res_500.json == {"error": "handled_500"}
+
+
+def test_app_lifecycle_startup_and_shutdown_hooks():
+    import atexit
+
+    lifecycle_app = RoutlyApp()
+    events = []
+
+    @lifecycle_app.on_startup
+    def connect_db():
+        events.append("startup_1")
+
+    @lifecycle_app.on_startup()
+    def warm_cache():
+        events.append("startup_2")
+
+    @lifecycle_app.on_shutdown
+    def close_db():
+        events.append("shutdown_1")
+
+    @lifecycle_app.get("/ok")
+    def ok_view(request):
+        return "ok"
+
+    try:
+        lifecycle_app.shutdown()
+        assert events == []
+
+        res1 = Request.blank("/ok").get_response(lifecycle_app)
+        res2 = Request.blank("/ok").get_response(lifecycle_app)
+        assert res1.status_code == 200
+        assert res2.status_code == 200
+        assert events == ["startup_1", "startup_2"]
+
+        lifecycle_app.shutdown()
+        lifecycle_app.shutdown()
+        assert events == ["startup_1", "startup_2", "shutdown_1"]
+    finally:
+        atexit.unregister(lifecycle_app.shutdown)

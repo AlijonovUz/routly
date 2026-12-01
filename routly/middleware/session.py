@@ -62,7 +62,9 @@ class SessionMiddleware(BaseMiddleware):
             if hmac.compare_digest(sig, expected_sig):
                 try:
                     padded: str = data_b64 + "=" * (-len(data_b64) % 4)
-                    raw_json: str = base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
+                    raw_json: str = base64.urlsafe_b64decode(
+                        padded.encode("ascii")
+                    ).decode("utf-8")
                     session_data = json.loads(raw_json)
                 except Exception:
                     session_data = {}
@@ -82,7 +84,9 @@ class SessionMiddleware(BaseMiddleware):
         if current_session != initial_session:
             if request.session:
                 raw_json_bytes: bytes = json.dumps(request.session).encode("utf-8")
-                data_b64: str = base64.urlsafe_b64encode(raw_json_bytes).decode("ascii").rstrip("=")
+                data_b64: str = (
+                    base64.urlsafe_b64encode(raw_json_bytes).decode("ascii").rstrip("=")
+                )
                 sig: str = self._sign(data_b64)
                 cookie_val: str = f"{data_b64}.{sig}"
                 response.set_cookie(
