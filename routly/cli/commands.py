@@ -1,5 +1,6 @@
 """Command implementations for the Routly CLI."""
 
+import code
 import importlib
 import importlib.util
 import os
@@ -251,5 +252,41 @@ def cmd_runserver(
         process.terminate()
         process.wait()
         print("\nServer stopped.")
+
+    return 0
+
+
+def cmd_shell(app_target: str = "main:app") -> int:
+    """Starts an interactive Python shell with the Routly application preloaded."""
+    try:
+        app = _load_app(app_target)
+    except (ValueError, ImportError, AttributeError) as exc:
+        print(f"Error loading '{app_target}': {exc}", file=sys.stderr)
+        return 1
+
+    from routly import __version__
+    from routly.http import Request
+    from routly.testing import TestClient
+
+    if hasattr(app, "startup"):
+        app.startup()
+
+    namespace: Dict[str, Any] = {
+        "app": app,
+        "settings": settings,
+        "Request": Request,
+        "TestClient": TestClient,
+    }
+
+    banner = (
+        f"Routly {__version__} interactive shell (Python {sys.version.split()[0]})\n"
+        f"Loaded '{app_target}' -> app, settings, Request, TestClient"
+    )
+
+    try:
+        code.interact(banner=banner, local=namespace, exitmsg="")
+    finally:
+        if hasattr(app, "shutdown"):
+            app.shutdown()
 
     return 0

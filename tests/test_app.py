@@ -1,3 +1,4 @@
+import pytest
 from webob import Request
 from routly import RoutlyApp
 
@@ -350,3 +351,34 @@ def test_current_request_reset_and_debug_page_escapes_xss(app, client):
         assert current_request.get() is None
     finally:
         settings.DEBUG = orig_debug
+
+
+def test_error_format_validation_and_html_mode(app, client):
+    from routly.conf import settings
+
+    orig_debug = settings.DEBUG
+    orig_format = settings.ERROR_FORMAT
+    try:
+        settings.ERROR_FORMAT = "HTML"
+        assert settings.ERROR_FORMAT == "html"
+
+        settings.DEBUG = False
+        res_plain = client.get("/api/missing", headers={"Accept": "application/json"})
+        assert res_plain.status_code == 404
+        assert res_plain.content_type != "application/json"
+        assert res_plain.text == "Not Found"
+
+        settings.DEBUG = True
+        res_debug = client.get("/api/missing", headers={"Accept": "application/json"})
+        assert res_debug.status_code == 404
+        assert res_debug.content_type == "text/html"
+        assert "Page Not Found" in res_debug.text
+
+        with pytest.raises(ValueError, match="Invalid ERROR_FORMAT"):
+            settings.ERROR_FORMAT = "jsno"
+
+        with pytest.raises(ValueError, match="Invalid ERROR_FORMAT"):
+            settings.ERROR_FORMAT = 123
+    finally:
+        settings.DEBUG = orig_debug
+        settings.ERROR_FORMAT = orig_format

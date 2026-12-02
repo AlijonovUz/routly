@@ -68,7 +68,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 # API & Error formatting
 # API_PREFIXES: URL prefixes that always return JSON error responses even without Accept headers.
-# ERROR_FORMAT: Use 'auto' for mixed HTML/API apps, or 'json' for pure REST API projects.
+# ERROR_FORMAT: 'auto' (header/prefix negotiation), 'json' (always JSON), or 'html' (always HTML/plain).
 API_PREFIXES = ["/api/"]
 ERROR_FORMAT = "auto"
 

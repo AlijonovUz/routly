@@ -52,7 +52,8 @@ Provides tamper-proof, client-side session state using HMAC-SHA256 cryptographic
 
 - Transparently accessible via ``request.session``.
 - Modifications to ``request.session`` are automatically signed using ``SECRET_KEY`` and saved to the cookie upon response completion.
-- Clearing the session (``request.session.clear()``) automatically deletes the session cookie.
+- Set ``SESSION_STORE = "routly.stores.RedisSessionStore"`` (with ``REDIS_URL``) to store large sessions server-side in Redis while keeping only an HMAC-signed session ID in the cookie.
+- Clearing the session (``request.session.clear()``) automatically deletes the session cookie (and removes server-side store entries if active).
 
 .. code-block:: python
 
@@ -103,6 +104,7 @@ Enforces a thread-safe sliding-window rate limit globally or per endpoint (confi
 
 - Attaches ``X-RateLimit-Limit`` and ``X-RateLimit-Remaining`` headers to responses.
 - Raises ``TooManyRequests`` (HTTP ``429``) with a ``Retry-After`` header when the threshold is exceeded.
+- Set ``RATE_LIMIT_STORE = "routly.stores.RedisRateLimitStore"`` (with ``REDIS_URL``) to share sliding-window rate limits across multiple worker processes (e.g. ``gunicorn -w 4``).
 - Use the ``@rate_limit(...)`` decorator for stricter limits or shared scopes on specific FBV endpoints:
 
 .. code-block:: python

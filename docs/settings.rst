@@ -45,7 +45,7 @@ Core Settings
      - URL path prefixes whose errors always serialize as JSON even without an ``Accept: application/json`` header.
    * - ``ERROR_FORMAT``
      - ``"auto"``
-     - Default error formatting strategy (``"auto"`` for header/prefix negotiation, or ``"json"`` for API-only projects).
+     - Error formatting mode: ``"auto"`` (header/prefix negotiation), ``"json"`` (always JSON), or ``"html"`` (never JSON). Raises ``ValueError`` on invalid values.
 
 Security & Cookie Settings
 --------------------------
@@ -175,6 +175,15 @@ Logging & Rate Limiting Settings
    * - ``RATE_LIMIT_EXEMPT_PATHS``
      - ``[]``
      - Exact URL paths or wildcard prefixes (e.g. ``["/webhooks/*"]``) excluded from global limiting.
+   * - ``RATE_LIMIT_STORE``
+     - ``None``
+     - Optional rate-limit store instance, class, or dotted import path (e.g. ``"routly.stores.RedisRateLimitStore"``).
+   * - ``SESSION_STORE``
+     - ``None``
+     - Optional server-side session store (e.g. ``"routly.stores.RedisSessionStore"``); defaults to signed cookies.
+   * - ``REDIS_URL``
+     - ``"redis://localhost:6379/0"``
+     - Default Redis connection URL used by Redis store backends when no explicit client is supplied.
    * - ``API_KEYS``
      - ``[]``
      - List of valid API keys verified by ``require_api_key()`` from ``routly.decorators``.

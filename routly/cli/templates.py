@@ -547,7 +547,7 @@ STATIC_ROOT = BASE_DIR / "static"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
-# Error response formatting ('auto' uses Accept/API_PREFIXES; 'json' forces JSON everywhere).
+# Error response formatting ('auto', 'json', or 'html').
 # See https://routly.readthedocs.io/en/latest/settings.html#core-settings
 API_PREFIXES = ["/api/"]
 ERROR_FORMAT = "auto"

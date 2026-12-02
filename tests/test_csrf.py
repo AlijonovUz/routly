@@ -199,11 +199,30 @@ def test_csrf_exempt_paths_and_decorator_and_router_guard():
 
         app.include_router(api_router)
 
-        assert Request.blank("/webhooks/stripe", method="POST").get_response(app).status_code == 200
-        assert Request.blank("/exact-exempt", method="POST").get_response(app).status_code == 200
-        assert Request.blank("/api/public", method="POST").get_response(app).status_code == 200
-        assert Request.blank("/api/public-above", method="POST").get_response(app).status_code == 200
-        assert Request.blank("/v2/orders", method="POST").get_response(app).status_code == 200
+        assert (
+            Request.blank("/webhooks/stripe", method="POST")
+            .get_response(app)
+            .status_code
+            == 200
+        )
+        assert (
+            Request.blank("/exact-exempt", method="POST").get_response(app).status_code
+            == 200
+        )
+        assert (
+            Request.blank("/api/public", method="POST").get_response(app).status_code
+            == 200
+        )
+        assert (
+            Request.blank("/api/public-above", method="POST")
+            .get_response(app)
+            .status_code
+            == 200
+        )
+        assert (
+            Request.blank("/v2/orders", method="POST").get_response(app).status_code
+            == 200
+        )
 
         secured_denied = Request.blank("/api/secured", method="POST").get_response(app)
         assert secured_denied.status_code == 401

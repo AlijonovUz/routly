@@ -2,7 +2,9 @@ import importlib
 import os
 import sys
 from pathlib import Path
-from typing import Any, List, Optional, Union
+from typing import Any, FrozenSet, List, Optional, Union
+
+VALID_ERROR_FORMATS: FrozenSet[str] = frozenset({"auto", "json", "html"})
 
 
 class Settings:
@@ -26,6 +28,7 @@ class Settings:
         self.SESSION_COOKIE_HTTPONLY: bool = True
         self.SESSION_COOKIE_SAMESITE: str = "Lax"
         self.SESSION_COOKIE_SECURE: bool = False
+        self.SESSION_STORE: Optional[Any] = None
 
         self.CSRF_COOKIE_NAME: str = "csrftoken"
         self.CSRF_COOKIE_PATH: str = "/"
@@ -42,6 +45,9 @@ class Settings:
         self.RATE_LIMIT_WINDOW: int = 60
         self.RATE_LIMIT_SCOPE: str = "global"
         self.RATE_LIMIT_EXEMPT_PATHS: List[str] = []
+        self.RATE_LIMIT_STORE: Optional[Any] = None
+
+        self.REDIS_URL: str = "redis://localhost:6379/0"
 
         self.API_KEYS: List[str] = []
         self.API_PREFIXES: List[str] = ["/api/"]
@@ -49,6 +55,21 @@ class Settings:
 
         self._loaded_module: Optional[str] = None
         self._setup()
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        """Validates constrained configuration fields when attributes are assigned."""
+        if name == "ERROR_FORMAT":
+            if not isinstance(value, str):
+                raise ValueError(
+                    f"Invalid ERROR_FORMAT: {value!r}. Expected 'auto', 'json', or 'html'."
+                )
+            normalized = value.strip().lower()
+            if normalized not in VALID_ERROR_FORMATS:
+                raise ValueError(
+                    f"Invalid ERROR_FORMAT: {value!r}. Expected 'auto', 'json', or 'html'."
+                )
+            value = normalized
+        super().__setattr__(name, value)
 
     def _setup(self) -> None:
         """Discovers and imports the user settings module specified by ROUTLY_SETTINGS_MODULE."""

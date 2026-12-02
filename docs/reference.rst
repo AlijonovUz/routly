@@ -98,6 +98,19 @@ Middleware
    :undoc-members:
    :show-inheritance:
 
+Stores
+------
+
+.. automodule:: routly.stores.base
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. automodule:: routly.stores.redis
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 Decorators
 ----------
 

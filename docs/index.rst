@@ -5,16 +5,12 @@ Welcome to Routly
 
 Built on standard WSGI foundations with zero unnecessary overhead, Routly combines clean routing, automated content negotiation, enterprise-grade middleware security, and an interactive developer experience.
 
-.. admonition:: What's New in v0.3.1
+.. admonition:: What's New in v0.4.0
    :class: note
 
-   - **REST API & Security Hardening (v0.3.1)** — Automatic JSON errors for ``API_PREFIXES`` / ``ERROR_FORMAT = "json"``, ``CSRF_EXEMPT_PATHS`` & ``@csrf_exempt``, ``request.get_json()``, 3-tuple ``(data, status, headers)`` responses, automatic ``UUID``/``datetime``/``Enum`` JSON encoding, implicit ``HEAD`` support & ``405 Allow`` headers, ``CORS_EXPOSE_HEADERS``, bare ``@require_api_key``, Jinja2 XSS autoescaping, and per-request context cleanup.
-   - :ref:`Logging Middleware <logging-middleware>` — Single-line structured console access logs with ANSI status colors and automatic ``wsgiref`` deduplication.
-   - :ref:`Rate Limiting <rate-limit-middleware>` — Thread-safe sliding-window ``RateLimitMiddleware`` and ``@rate_limit`` decorator with ``TooManyRequests`` (``429``) and ``Retry-After`` headers.
-   - :doc:`Built-in TestClient <testing>` — Framework-native HTTP test client with persistent cookie jars, JSON/form/query helpers, redirect following, and lifecycle context management.
-   - :ref:`Route Guards & Auth Decorators <route-guards>` — Dual-mode guards and FBV decorators (``is_authenticated``, ``login_required``, ``require_role``, ``require_permissions``, ``require_api_key``, ``require_https``) attachable to routers or endpoints via ``dependencies=[...]``.
-   - :ref:`Streaming & File Responses <streaming-and-file-responses>` — Lazy chunked ``StreamingResponse`` and ``FileResponse`` with automatic MIME detection, ``Content-Disposition`` sanitization, and ``GZipMiddleware`` stream protection.
-   - :ref:`Uploaded Media Files <media-uploads>` — Safe multipart ``request.files`` / ``UploadedFile`` uploads, ``TestClient(..., files=...)``, ``MEDIA_URL`` / ``MEDIA_ROOT`` dynamic serving, and the ``{{ media(...) }}`` template helper.
+   - **Pluggable & Redis Store Backends** — Share sliding-window rate limits (``RedisRateLimitStore``) and store large server-side sessions (``RedisSessionStore``) across multiple WSGI workers via ``RATE_LIMIT_STORE``, ``SESSION_STORE``, and ``REDIS_URL`` (optional ``pip install "routly[redis]"``).
+   - :doc:`Interactive CLI Shell <cli>` — Launch ``routly shell`` with ``app``, ``settings``, ``Request``, and ``TestClient`` preloaded and lifecycle hooks managed automatically.
+   - **Strict ``ERROR_FORMAT`` Validation** — Supports ``"auto"``, ``"json"``, and explicit ``"html"`` modes, validating configuration values immediately upon assignment.
 
    Explore full details in :doc:`releases`.
 

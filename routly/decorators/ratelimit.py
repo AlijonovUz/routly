@@ -5,20 +5,23 @@ from routly.conf import settings
 from routly.exceptions import TooManyRequests
 from routly.http import Request, Response, build_response
 from routly.middleware.ratelimit import SlidingWindowLimiter
+from routly.stores import BaseRateLimitStore, StoreResolver
 from routly.utils import get_client_ip
 
 _decorator_limiter: SlidingWindowLimiter = SlidingWindowLimiter()
+_decorator_store_resolver: StoreResolver = StoreResolver("RATE_LIMIT_STORE")
 
 
 def reset_rate_limits() -> None:
     """Clears all rate-limit buckets tracked by @rate_limit decorators."""
-    _decorator_limiter.reset()
+    _decorator_store_resolver.get(_decorator_limiter).reset()
 
 
 def rate_limit(
     requests: int = 60,
     window: int = 60,
     scope: Optional[str] = None,
+    store: Optional[BaseRateLimitStore] = None,
 ) -> Callable[[Callable[..., Any]], Callable[..., Response]]:
     """Decorator enforcing a per-endpoint or shared-scope sliding-window rate limit."""
 
@@ -34,9 +37,14 @@ def rate_limit(
             ):
                 return build_response(handler(request, *args, **kwargs))
 
+            active_store: BaseRateLimitStore = (
+                store
+                if store is not None
+                else _decorator_store_resolver.get(_decorator_limiter)
+            )
             client_ip = get_client_ip(request)
             key = f"{scope_name}:{client_ip}"
-            remaining, retry_after = _decorator_limiter.check(key, requests, window)
+            remaining, retry_after = active_store.check(key, requests, window)
 
             if retry_after is not None:
                 raise TooManyRequests(

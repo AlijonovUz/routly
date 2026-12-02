@@ -28,7 +28,7 @@
 ## Key Features
 
 - **Expressive & Typed Routing:** Compiled regex path matching with typed converters (`/users/{id:int}`, `float`, `slug`, `uuid`, `path`), multi-method routes, per-router/route `dependencies=[...]`, and modular `Router(prefix=...)` mounting via `include_router`.
-- **Built-In CLI (`routly`):** Scaffold projects (`routly create`), run an auto-reloading dev server (`routly runserver --reload`), inspect routes (`routly routes`), and generate secret keys (`routly secretkey`).
+- **Built-In CLI (`routly`):** Scaffold projects (`routly create`), run an auto-reloading dev server (`routly runserver --reload`), inspect routes (`routly routes`), open an interactive REPL (`routly shell`), and generate secret keys (`routly secretkey`).
 - **First-Class REST APIs & Streaming:** Native serialization for Python dictionaries and lists to `application/json`, HTTP status tuples (`{"ok": True}, 201`), plus chunked `StreamingResponse` and `FileResponse` with MIME detection.
 - **Dual-Mode Access Decorators:** Protect routes via `@login_required`, `@require_role`, `@require_permissions`, `@require_api_key`, `@require_https`, or `@rate_limit` as decorators or router guards.
 - **Standard HTTP Verbs:** Intuitive decorators (`@app.get`, `@app.post`, `@app.put`, `@app.patch`, `@app.delete`, `@app.route`).
@@ -36,12 +36,12 @@
 - **Modular Middleware Onion:**
   - `SecurityMiddleware`: Domain whitelisting (`ALLOWED_HOSTS`), clickjacking defense (`X-Frame-Options`), MIME-sniffing prevention, and HSTS.
   - `CsrfMiddleware`: Double-submit cookie defense for state-changing HTTP methods.
-  - `SessionMiddleware`: Tamper-proof, HMAC-SHA256 cryptographically signed cookies.
+  - `SessionMiddleware`: Tamper-proof, HMAC-SHA256 cryptographically signed cookies or server-side Redis sessions (`SESSION_STORE`).
   - `CorsMiddleware`: Cross-Origin Resource Sharing with customizable origins and preflight handling.
   - `GZipMiddleware`: On-the-fly response payload compression (automatically skipping streaming responses).
   - `ProcessTimeMiddleware`: High-precision latency diagnostics in `X-Process-Time`.
   - `LoggingMiddleware`: Single-line structured console access logs with ANSI status colors and client IP tracking.
-  - `RateLimitMiddleware`: Thread-safe sliding-window rate limiting with `429 TooManyRequests` and `Retry-After` headers.
+  - `RateLimitMiddleware`: Thread-safe sliding-window rate limiting with `429 TooManyRequests`, `Retry-After` headers, and optional shared Redis backend (`RATE_LIMIT_STORE`).
 - **Intelligent Content Negotiation:** API endpoints receive clean JSON errors, while browser clients get an interactive developer error screen.
 - **Tailwind Dark-Mode Debugger:** Visual traceback inspection with one-click clipboard copying and client headers display.
 - **Integrated Templating & Media Uploads:** Jinja2 rendering with `{{ static(...) }}`, `{{ media(...) }}`, and `{{ csrf_input() }}` helpers, plus `request.files` (`UploadedFile`) uploads and dynamic `MEDIA_ROOT` delivery.
@@ -56,9 +56,10 @@
 pip install routly
 ```
 
-Or install with development dependencies:
+Or install with optional Redis store support or development dependencies:
 
 ```bash
+pip install "routly[redis]"
 pip install "routly[dev]"
 ```
 

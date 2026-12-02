@@ -8,10 +8,11 @@ from routly.conf import settings
 from routly.exceptions import TooManyRequests
 from routly.http import Request, Response
 from routly.middleware.base import BaseMiddleware
+from routly.stores import BaseRateLimitStore, StoreResolver
 from routly.utils import get_client_ip, matches_path_pattern
 
 
-class SlidingWindowLimiter:
+class SlidingWindowLimiter(BaseRateLimitStore):
     """Thread-safe in-memory sliding-window request rate limiter."""
 
     def __init__(self) -> None:
@@ -48,9 +49,22 @@ class SlidingWindowLimiter:
 class RateLimitMiddleware(BaseMiddleware):
     """Applies a thread-safe sliding-window rate limit globally or per endpoint."""
 
-    def __init__(self) -> None:
-        """Initializes the internal sliding-window limiter instance."""
-        self._limiter: SlidingWindowLimiter = SlidingWindowLimiter()
+    def __init__(self, store: Optional[BaseRateLimitStore] = None) -> None:
+        """Initializes the middleware with an optional rate-limit store backend."""
+        self._default_store: SlidingWindowLimiter = SlidingWindowLimiter()
+        self._store_resolver: StoreResolver = StoreResolver(
+            "RATE_LIMIT_STORE", explicit_store=store
+        )
+
+    @property
+    def store(self) -> BaseRateLimitStore:
+        """Returns the active rate-limit store from override, settings, or memory."""
+        return self._store_resolver.get(self._default_store)
+
+    @property
+    def _limiter(self) -> BaseRateLimitStore:
+        """Backward-compatible alias exposing the active rate-limit store."""
+        return self.store
 
     @property
     def enabled(self) -> bool:
@@ -83,7 +97,7 @@ class RateLimitMiddleware(BaseMiddleware):
 
     def reset(self) -> None:
         """Clears all recorded client request timestamps."""
-        self._limiter.reset()
+        self.store.reset()
 
     def process_request(self, request: Request) -> Optional[Any]:
         """Checks client request frequency and raises TooManyRequests when limit is exceeded."""
@@ -100,9 +114,7 @@ class RateLimitMiddleware(BaseMiddleware):
             if self.scope_mode == "endpoint"
             else client_ip
         )
-        remaining, retry_after = self._limiter.check(
-            key, self.max_requests, self.window
-        )
+        remaining, retry_after = self.store.check(key, self.max_requests, self.window)
 
         if retry_after is not None:
             raise TooManyRequests(

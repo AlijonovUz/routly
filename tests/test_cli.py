@@ -302,3 +302,52 @@ def test_cli_routes_handles_callable_without_dunder_name(tmp_path, monkeypatch, 
     assert exit_code == 0
     assert "/partial" in captured.out
     assert "partial" in captured.out
+
+
+def test_cli_shell_preloads_context_and_runs_lifecycle(tmp_path, monkeypatch, capsys):
+    import code as code_mod
+
+    module_file = tmp_path / "sample_shell_app.py"
+    module_file.write_text(
+        "from routly import RoutlyApp\n"
+        "events = []\n"
+        "app = RoutlyApp()\n"
+        "@app.on_startup\n"
+        "def on_start():\n"
+        "    events.append('started')\n"
+        "@app.on_shutdown\n"
+        "def on_stop():\n"
+        "    events.append('stopped')\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+
+    captured_calls = {}
+
+    def fake_interact(banner=None, local=None, exitmsg=None):
+        captured_calls["banner"] = banner
+        captured_calls["local"] = local
+        captured_calls["events_during"] = list(sys.modules["sample_shell_app"].events)
+
+    monkeypatch.setattr(code_mod, "interact", fake_interact)
+
+    try:
+        exit_code = main(["shell", "sample_shell_app:app"])
+        events_after = list(sys.modules["sample_shell_app"].events)
+    finally:
+        mod = sys.modules.pop("sample_shell_app", None)
+        if mod is not None:
+            import atexit
+
+            atexit.unregister(mod.app.shutdown)
+
+    assert exit_code == 0
+    assert "sample_shell_app:app" in captured_calls["banner"]
+    assert {"app", "settings", "Request", "TestClient"} <= set(captured_calls["local"])
+    assert captured_calls["events_during"] == ["started"]
+    assert events_after == ["started", "stopped"]
+
+    bad_exit = main(["shell", "nonexistent_mod:app"])
+    assert bad_exit == 1
+    assert "Error loading" in capsys.readouterr().err

@@ -113,6 +113,7 @@ When an exception occurs:
        "status_code": 404
      }
 
+- If ``ERROR_FORMAT = "html"``, Routly skips JSON formatting and always renders the debug page (when ``DEBUG = True``) or plain error response (when ``DEBUG = False``).
 - Otherwise, in ``DEBUG = True`` mode Routly presents an interactive dark-mode debugger screen powered by Tailwind CSS, and in ``DEBUG = False`` mode it returns a clean plain error response without internal details.
 
 .. _custom-error-handlers:

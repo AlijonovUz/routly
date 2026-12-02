@@ -157,9 +157,7 @@ class RoutlyApp(Router):
                 if error == 404 or route is None:
                     media_response = self._serve_media_file(request)
                     if media_response is not None:
-                        return self.middleware.process_response(
-                            request, media_response
-                        )
+                        return self.middleware.process_response(request, media_response)
                     raise NotFound()
 
                 guard_response = self._run_guards(request, route.dependencies)

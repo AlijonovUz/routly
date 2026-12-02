@@ -91,6 +91,16 @@ Generate a high-entropy URL-safe cryptographic key for production ``SECRET_KEY``
 
    routly secretkey
 
+Interactive Shell
+-----------------
+
+Launch an interactive Python REPL with ``app``, ``settings``, ``Request``, and ``TestClient`` preloaded (running startup and shutdown lifecycle hooks automatically):
+
+.. code-block:: bash
+
+   routly shell
+   routly shell example.main:app
+
 Checking Version
 ----------------
 

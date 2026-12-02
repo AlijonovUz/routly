@@ -3,6 +3,21 @@ Release Notes
 
 Explore what changed across Routly releases. Click any feature title to jump directly to its guide.
 
+v0.4.0
+------
+
+New Features
+~~~~~~~~~~~~
+
+- **Pluggable & Redis Store Backends (``routly.stores``):** Added ``BaseRateLimitStore``, ``BaseSessionStore``, ``StoreResolver``, ``RedisRateLimitStore`` (ZSET sliding window), and ``RedisSessionStore`` (server-side TTL sessions with HMAC-signed session ID cookies) configured via ``RATE_LIMIT_STORE``, ``SESSION_STORE``, and ``REDIS_URL`` (optional ``pip install "routly[redis]"``).
+- :doc:`Interactive CLI Shell <cli>` — Added ``routly shell [target]`` to open an interactive Python REPL with ``app``, ``settings``, ``Request``, and ``TestClient`` preloaded and startup/shutdown hooks invoked cleanly.
+
+Improvements
+~~~~~~~~~~~~
+
+- Added strict validation and normalization for ``ERROR_FORMAT`` (``"auto"``, ``"json"``, ``"html"``) in ``routly.conf.settings`` so invalid settings fail fast with ``ValueError``, and added explicit ``"html"`` mode support in ``render_exception``.
+- Added optional ``store=`` support to ``@rate_limit(...)`` alongside global ``RATE_LIMIT_STORE`` sharing.
+
 v0.3.1
 ------
 

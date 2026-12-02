@@ -9,6 +9,7 @@ from routly.cli.commands import (
     cmd_routes,
     cmd_runserver,
     cmd_secretkey,
+    cmd_shell,
 )
 
 
@@ -80,6 +81,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Generate a cryptographically secure SECRET_KEY",
     )
 
+    shell_parser = subparsers.add_parser(
+        "shell",
+        help="Open an interactive Python shell with the app loaded",
+    )
+    shell_parser.add_argument(
+        "target",
+        nargs="?",
+        default="main:app",
+        help="WSGI application in 'module:attr' format (default: main:app)",
+    )
+
     return parser
 
 
@@ -100,6 +112,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_routes(args.target)
     if args.command == "secretkey":
         return cmd_secretkey()
+    if args.command == "shell":
+        return cmd_shell(args.target)
 
     parser.print_help()
     return 0

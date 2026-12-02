@@ -66,9 +66,11 @@ def _is_api_path(path: str, prefixes: Iterable[str]) -> bool:
 
 def _should_render_json(request: Any) -> bool:
     """Determines if an exception response should be serialized as JSON."""
-    error_format = str(getattr(settings, "ERROR_FORMAT", "auto")).lower()
+    error_format = str(getattr(settings, "ERROR_FORMAT", "auto")).strip().lower()
     if error_format == "json":
         return True
+    if error_format == "html":
+        return False
 
     accept = request.headers.get("Accept", "").lower()
     content_type = (request.content_type or "").lower()
