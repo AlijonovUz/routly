@@ -40,6 +40,12 @@ Core Settings
    * - ``MEDIA_ROOT``
      - ``None``
      - Filesystem path to the directory where uploaded media files are stored.
+   * - ``API_PREFIXES``
+     - ``["/api/"]``
+     - URL path prefixes whose errors always serialize as JSON even without an ``Accept: application/json`` header.
+   * - ``ERROR_FORMAT``
+     - ``"auto"``
+     - Default error formatting strategy (``"auto"`` for header/prefix negotiation, or ``"json"`` for API-only projects).
 
 Security & Cookie Settings
 --------------------------
@@ -84,6 +90,9 @@ Security & Cookie Settings
    * - ``CSRF_COOKIE_SAMESITE``
      - ``"Lax"``
      - SameSite policy for CSRF cookies.
+   * - ``CSRF_EXEMPT_PATHS``
+     - ``[]``
+     - Exact URL paths or wildcard prefixes (e.g. ``["/webhooks/*"]``) exempt from CSRF verification.
    * - ``SECURE_CONTENT_TYPE_NOSNIFF``
      - ``True``
      - Sets ``X-Content-Type-Options: nosniff``.
@@ -125,6 +134,9 @@ CORS & Compression Settings
    * - ``CORS_MAX_AGE``
      - ``86400``
      - Duration in seconds that preflight responses can be cached.
+   * - ``CORS_EXPOSE_HEADERS``
+     - ``[]``
+     - Response header names exposed to cross-origin browser JavaScript via ``Access-Control-Expose-Headers``.
    * - ``GZIP_MIN_LENGTH``
      - ``200``
      - Minimum response body length in bytes before GZip compression is triggered.

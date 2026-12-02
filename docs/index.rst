@@ -5,9 +5,10 @@ Welcome to Routly
 
 Built on standard WSGI foundations with zero unnecessary overhead, Routly combines clean routing, automated content negotiation, enterprise-grade middleware security, and an interactive developer experience.
 
-.. admonition:: What's New in v0.3.0
+.. admonition:: What's New in v0.3.1
    :class: note
 
+   - **REST API & Security Hardening (v0.3.1)** — Automatic JSON errors for ``API_PREFIXES`` / ``ERROR_FORMAT = "json"``, ``CSRF_EXEMPT_PATHS`` & ``@csrf_exempt``, ``request.get_json()``, 3-tuple ``(data, status, headers)`` responses, automatic ``UUID``/``datetime``/``Enum`` JSON encoding, implicit ``HEAD`` support & ``405 Allow`` headers, ``CORS_EXPOSE_HEADERS``, bare ``@require_api_key``, Jinja2 XSS autoescaping, and per-request context cleanup.
    - :ref:`Logging Middleware <logging-middleware>` — Single-line structured console access logs with ANSI status colors and automatic ``wsgiref`` deduplication.
    - :ref:`Rate Limiting <rate-limit-middleware>` — Thread-safe sliding-window ``RateLimitMiddleware`` and ``@rate_limit`` decorator with ``TooManyRequests`` (``429``) and ``Retry-After`` headers.
    - :doc:`Built-in TestClient <testing>` — Framework-native HTTP test client with persistent cookie jars, JSON/form/query helpers, redirect following, and lifecycle context management.

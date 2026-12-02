@@ -6,7 +6,7 @@ Routly makes building REST APIs seamless with automated serialization, status co
 Automatic JSON Serialization
 ----------------------------
 
-When a view function returns a Python ``dict`` or ``list``, Routly automatically serializes it to JSON and sets the ``Content-Type: application/json`` header:
+When a view function returns a Python ``dict`` or ``list``, Routly automatically serializes it to JSON (converting ``UUID``, ``datetime``, ``date``, ``time``, ``Decimal``, ``Enum``, ``Path``, and ``set`` values automatically) and sets the ``Content-Type: application/json`` header:
 
 .. code-block:: python
 
@@ -26,9 +26,11 @@ To specify a custom HTTP status code alongside your payload, return a tuple cont
 
    @app.post("/api/products")
    def create_product(request: Request) -> tuple:
-       payload = request.json or {}
+       payload = request.get_json()
        new_product = {"id": 103, **payload}
        return new_product, 201
+
+Use ``request.get_json(default=..., silent=...)`` for safe JSON parsing: omitting arguments raises ``BadRequest`` (``400``) on empty or malformed JSON bodies instead of a ``500`` error.
 
 You can also return custom headers as the third element: ``(data, status_code, headers)``.
 
@@ -86,6 +88,9 @@ Available Exceptions
    * - ``MethodNotAllowed``
      - ``405``
      - HTTP verb is not permitted for this route
+   * - ``UnprocessableEntity``
+     - ``422``
+     - Validated payload could not be processed
    * - ``TooManyRequests``
      - ``429``
      - Client exceeded the configured rate limit
@@ -98,18 +103,17 @@ Content Negotiation
 
 When an exception occurs:
 
-- If the client sent ``Accept: application/json`` or requested an ``/api/...`` path, Routly responds with a structured JSON error object:
+- If the client sends ``Accept: application/json`` / ``Content-Type: application/json``, requests a path under ``API_PREFIXES`` (default ``["/api/"]``), or ``ERROR_FORMAT = "json"`` is configured, Routly responds with a flat structured JSON error object (even when ``DEBUG = False``):
 
   .. code-block:: json
 
      {
-       "error": {
-         "code": 404,
-         "message": "Product not found."
-       }
+       "error": "Page Not Found",
+       "message": "Product not found.",
+       "status_code": 404
      }
 
-- If the client is a browser in ``DEBUG = True`` mode, Routly presents an interactive dark-mode debugger screen powered by Tailwind CSS.
+- Otherwise, in ``DEBUG = True`` mode Routly presents an interactive dark-mode debugger screen powered by Tailwind CSS, and in ``DEBUG = False`` mode it returns a clean plain error response without internal details.
 
 .. _custom-error-handlers:
 

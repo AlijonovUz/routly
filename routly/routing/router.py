@@ -126,18 +126,36 @@ class Router:
         """Decorator for registering a DELETE route handler."""
         return self.route(path, method="DELETE", dependencies=dependencies)
 
+    def get_allowed_methods(self, request_path: str) -> List[str]:
+        """Returns sorted HTTP methods registered for a given request path."""
+        allowed: List[str] = []
+        for route in self.routes:
+            if route.match_path(request_path) is not None:
+                if route.method not in allowed:
+                    allowed.append(route.method)
+                if route.method == "GET" and "HEAD" not in allowed:
+                    allowed.append("HEAD")
+        return allowed
+
     def resolve_route(
         self, request_path: str, request_method: str
     ) -> Tuple[Optional[Route], Dict[str, Any], Optional[int]]:
         """Resolves a request path and method against registered Route objects."""
+        method = request_method.upper()
         path_exists = False
+        head_fallback: Optional[Tuple[Route, Dict[str, Any]]] = None
 
         for route in self.routes:
             kwargs = route.match_path(request_path)
             if kwargs is not None:
                 path_exists = True
-                if route.method == request_method.upper():
+                if route.method == method:
                     return route, kwargs, None
+                if method == "HEAD" and route.method == "GET" and head_fallback is None:
+                    head_fallback = (route, kwargs)
+
+        if head_fallback is not None:
+            return head_fallback[0], head_fallback[1], None
 
         if path_exists:
             return None, {}, 405

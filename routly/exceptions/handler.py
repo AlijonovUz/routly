@@ -1,4 +1,5 @@
 import traceback
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Optional
 from jinja2 import Template
@@ -19,7 +20,7 @@ def render_debug_page(
 ) -> Response:
     """Renders the Tailwind CSS dark-mode interactive debugger page with traceback details."""
     template_content = TEMPLATE_FILE.read_text(encoding="utf-8")
-    template = Template(template_content)
+    template = Template(template_content, autoescape=True)
 
     if exc is not None:
         exc_type = type(exc).__name__
@@ -47,10 +48,45 @@ def render_debug_page(
     return response
 
 
+def _is_api_path(path: str, prefixes: Iterable[str]) -> bool:
+    """Checks whether a request path falls under any configured API prefix."""
+    for raw_prefix in prefixes:
+        if not raw_prefix:
+            continue
+        cleaned = str(raw_prefix).strip("/")
+        if not cleaned:
+            if path.startswith("/"):
+                return True
+            continue
+        base = f"/{cleaned}"
+        if path == base or path.startswith(f"{base}/"):
+            return True
+    return False
+
+
+def _should_render_json(request: Any) -> bool:
+    """Determines if an exception response should be serialized as JSON."""
+    error_format = str(getattr(settings, "ERROR_FORMAT", "auto")).lower()
+    if error_format == "json":
+        return True
+
+    accept = request.headers.get("Accept", "").lower()
+    content_type = (request.content_type or "").lower()
+    if "application/json" in accept or "application/json" in content_type:
+        return True
+
+    api_prefixes = getattr(settings, "API_PREFIXES", ["/api/"])
+    if _is_api_path(getattr(request, "path", ""), api_prefixes):
+        return True
+
+    return False
+
+
 def render_exception(request: Any, exc: Exception) -> Response:
     """Renders an HTTP response for an exception, handling content negotiation and debug mode."""
     if not isinstance(exc, HttpException):
-        http_exc = InternalServerError(message=str(exc), exc=exc)
+        safe_message = str(exc) if getattr(settings, "DEBUG", False) else None
+        http_exc = InternalServerError(message=safe_message, exc=exc)
     else:
         http_exc = exc
 
@@ -59,10 +95,7 @@ def render_exception(request: Any, exc: Exception) -> Response:
     title: str = http_exc.title
     underlying_exc: Exception = http_exc.exc or http_exc
 
-    is_json = "application/json" in request.headers.get(
-        "Accept", ""
-    ) or "application/json" in (request.content_type or "")
-    if is_json:
+    if _should_render_json(request):
         res = Response(status_code=code)
         res.json = {"error": title, "message": message, "status_code": code}
         res.content_type = "application/json"

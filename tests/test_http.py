@@ -149,3 +149,87 @@ def test_file_response_validation_errors(tmp_path: Path):
     real_file.write_text("ok", encoding="utf-8")
     with pytest.raises(ValueError):
         FileResponse(real_file, chunk_size=0)
+
+
+def test_request_get_json_variants():
+    from routly.exceptions import BadRequest
+
+    valid_req = Request.blank(
+        "/api/items",
+        method="POST",
+        body=b'{"name": "laptop"}',
+        content_type="application/json",
+    )
+    assert valid_req.get_json() == {"name": "laptop"}
+
+    empty_req = Request.blank("/api/items", method="POST")
+    with pytest.raises(BadRequest):
+        empty_req.get_json()
+    assert empty_req.get_json(default={}) == {}
+    assert empty_req.get_json(default=None) is None
+    assert empty_req.get_json(silent=True) is None
+
+    bad_req = Request.blank(
+        "/api/items",
+        method="POST",
+        body=b"{not-json",
+        content_type="application/json",
+    )
+    with pytest.raises(BadRequest):
+        bad_req.get_json()
+    with pytest.raises(BadRequest):
+        bad_req.get_json(default={})
+    assert bad_req.get_json(silent=True) is None
+    assert bad_req.get_json(default={}, silent=True) == {}
+
+    app = RoutlyApp()
+
+    @app.post("/api/items")
+    def create_item(request: Request):
+        return request.get_json()
+
+    client = TestClient(app)
+    res_bad = client.post(
+        "/api/items",
+        body=b"{invalid",
+        content_type="application/json",
+    )
+    assert res_bad.status_code == 400
+    assert res_bad.content_type == "application/json"
+    assert res_bad.json["message"] == "Invalid JSON payload."
+
+
+def test_build_response_three_tuple_and_stdlib_json_types(tmp_path: Path):
+    from datetime import date, datetime
+    from decimal import Decimal
+    from enum import Enum
+    import uuid
+
+    class Color(str, Enum):
+        RED = "red"
+
+    uid = uuid.UUID("12345678-1234-5678-1234-567812345678")
+    payload = {
+        "id": uid,
+        "created_at": datetime(2026, 12, 2, 12, 0, 0),
+        "day": date(2026, 12, 2),
+        "price": Decimal("19.95"),
+        "color": Color.RED,
+        "path": tmp_path / "doc.pdf",
+    }
+
+    res = build_response((payload, 201, {"X-Request-Id": "req-99"}))
+    assert res.status_code == 201
+    assert res.content_type == "application/json"
+    assert res.headers["X-Request-Id"] == "req-99"
+    assert res.json == {
+        "id": "12345678-1234-5678-1234-567812345678",
+        "created_at": "2026-12-02T12:00:00",
+        "day": "2026-12-02",
+        "price": 19.95,
+        "color": "red",
+        "path": str(tmp_path / "doc.pdf"),
+    }
+
+    with pytest.raises(ValueError):
+        build_response(("too", 200, {}, "extra"))

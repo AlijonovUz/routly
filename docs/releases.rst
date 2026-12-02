@@ -3,6 +3,19 @@ Release Notes
 
 Explore what changed across Routly releases. Click any feature title to jump directly to its guide.
 
+v0.3.1
+------
+
+Bug Fixes & Improvements
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+- **REST API Error Negotiation:** Added ``API_PREFIXES`` (default ``["/api/"]``) and ``ERROR_FORMAT`` (``"auto"`` / ``"json"``) so API endpoints return flat JSON errors even without ``Accept: application/json`` when ``DEBUG = False``, and sanitized direct raw exception messages in production.
+- **CSRF Exemptions:** Added ``CSRF_EXEMPT_PATHS`` and dual-mode ``@csrf_exempt`` / ``dependencies=[csrf_exempt]`` in ``routly.decorators`` for webhooks and token-authenticated APIs.
+- **Safe JSON Input & Extended Serialization:** Added ``request.get_json(default=..., silent=...)`` raising ``BadRequest`` (``400``) instead of ``500`` on empty/invalid JSON, fixed 3-tuple ``(body, status_code, headers)`` unpacking in ``build_response``, and added JSON serialization for ``UUID``, ``datetime``, ``date``, ``time``, ``Decimal``, ``Enum``, ``Path``, and ``set``.
+- **HTTP Compliance & Middleware Polish:** Added implicit ``HEAD`` handling for ``GET`` routes, ``Allow`` headers on ``405`` responses, bare ``@require_api_key`` support, ``CORS_EXPOSE_HEADERS``, and explicit ``GZipMiddleware`` skips for ``HEAD``, ``204``, and ``304`` responses.
+- **Security & Stability:** Enabled Jinja2 ``autoescape`` in ``TemplateEngine`` and ``render_debug_page``, escaped tokens inside ``csrf_input()``, reset the ``current_request`` ContextVar in ``RoutlyApp.handle_request``, hardened ``SessionMiddleware`` cookie decoding, and handled callables without ``__name__`` in ``routly routes``.
+- **Documentation:** Fixed the JSON error payload example in :doc:`api` to match Routly's flat JSON schema and updated starter template comments.
+
 v0.3.0
 ------
 

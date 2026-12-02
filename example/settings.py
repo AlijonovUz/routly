@@ -66,6 +66,12 @@ STATIC_ROOT = BASE_DIR / "static"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# API & Error formatting
+# API_PREFIXES: URL prefixes that always return JSON error responses even without Accept headers.
+# ERROR_FORMAT: Use 'auto' for mixed HTML/API apps, or 'json' for pure REST API projects.
+API_PREFIXES = ["/api/"]
+ERROR_FORMAT = "auto"
+
 # Cross-Origin Resource Sharing (CORS) settings
 # CORS_ALLOWED_ORIGINS: List of origins permitted to make cross-origin requests.
 # CORS_ALLOWED_CREDENTIALS: Set to True to allow cookies/auth headers with CORS.

@@ -1,14 +1,14 @@
-from collections import deque
 import math
 import threading
 import time
+from collections import deque
 from typing import Any, Deque, Dict, List, Optional, Tuple
 
 from routly.conf import settings
 from routly.exceptions import TooManyRequests
 from routly.http import Request, Response
 from routly.middleware.base import BaseMiddleware
-from routly.utils import get_client_ip
+from routly.utils import get_client_ip, matches_path_pattern
 
 
 class SlidingWindowLimiter:
@@ -79,12 +79,7 @@ class RateLimitMiddleware(BaseMiddleware):
 
     def _is_exempt(self, path: str) -> bool:
         """Returns True if the given request path matches an exempt pattern."""
-        for pattern in self.exempt_paths:
-            if pattern == path:
-                return True
-            if pattern.endswith("*") and path.startswith(pattern[:-1]):
-                return True
-        return False
+        return matches_path_pattern(path, self.exempt_paths)
 
     def reset(self) -> None:
         """Clears all recorded client request timestamps."""

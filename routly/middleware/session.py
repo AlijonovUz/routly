@@ -65,7 +65,9 @@ class SessionMiddleware(BaseMiddleware):
                     raw_json: str = base64.urlsafe_b64decode(
                         padded.encode("ascii")
                     ).decode("utf-8")
-                    session_data = json.loads(raw_json)
+                    loaded = json.loads(raw_json)
+                    if isinstance(loaded, dict):
+                        session_data = loaded
                 except Exception:
                     session_data = {}
 

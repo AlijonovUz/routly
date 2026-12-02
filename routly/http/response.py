@@ -1,7 +1,12 @@
-import mimetypes
-from typing import Any
-from pathlib import Path
 from collections.abc import Iterable, Iterator
+from datetime import date, datetime, time
+from decimal import Decimal
+from enum import Enum
+import json
+import mimetypes
+from pathlib import Path
+from typing import Any
+import uuid
 from webob.response import Response as BaseResponse
 
 
@@ -11,12 +16,29 @@ class Response(BaseResponse):
     pass
 
 
+def _json_default(obj: Any) -> Any:
+    """Serializes common Python standard-library objects into JSON-safe values."""
+    if isinstance(obj, uuid.UUID):
+        return str(obj)
+    if isinstance(obj, (datetime, date, time)):
+        return obj.isoformat()
+    if isinstance(obj, Decimal):
+        return float(obj)
+    if isinstance(obj, Enum):
+        return obj.value
+    if isinstance(obj, Path):
+        return str(obj)
+    if isinstance(obj, (set, frozenset)):
+        return list(obj)
+    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
+
 def build_response(result: Any) -> Response:
     """Converts a route handler's return value into a standard Routly Response object.
 
     Handles:
         - Response instances: returned as-is
-        - (body, status_code) tuples: unpacks status code and serializes body
+        - (body, status_code) or (body, status_code, headers) tuples
         - dict / list: serialized as application/json
         - str: text/html if markup detected, text/plain otherwise
         - None: empty 200 OK response
@@ -25,14 +47,22 @@ def build_response(result: Any) -> Response:
         return result
 
     response = Response()
+    extra_headers: dict[str, str] | None = None
 
     if isinstance(result, tuple):
-        body, status_code = result
+        if len(result) == 2:
+            body, status_code = result
+        elif len(result) == 3:
+            body, status_code, extra_headers = result
+        else:
+            raise ValueError(
+                "Response tuple must be (body, status_code) or (body, status_code, headers)"
+            )
         response.status_code = status_code
         result = body
 
     if isinstance(result, (dict, list)):
-        response.json = result
+        response.text = json.dumps(result, default=_json_default)
         response.content_type = "application/json"
 
     elif isinstance(result, str):
@@ -49,6 +79,9 @@ def build_response(result: Any) -> Response:
 
     elif result is None:
         pass
+
+    if extra_headers:
+        response.headers.update(extra_headers)
 
     return response
 

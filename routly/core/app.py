@@ -134,36 +134,45 @@ class RoutlyApp(Router):
 
     def handle_request(self, request: Request) -> Response:
         """Processes an HTTP request through middleware, routing, view handlers, and error handling."""
-        current_request.set(request)
-        self.startup()
+        token = current_request.set(request)
+        request._routly_app = self
 
         try:
-            response = self.middleware.process_request(request)
-            if response is not None:
-                return self.middleware.process_response(
-                    request, build_response(response)
-                )
+            self.startup()
 
-            route, kwargs, error = self.resolve_route(request.path, request.method)
+            try:
+                response = self.middleware.process_request(request)
+                if response is not None:
+                    return self.middleware.process_response(
+                        request, build_response(response)
+                    )
 
-            if error == 405:
-                raise MethodNotAllowed()
+                route, kwargs, error = self.resolve_route(request.path, request.method)
 
-            if error == 404 or route is None:
-                media_response = self._serve_media_file(request)
-                if media_response is not None:
-                    return self.middleware.process_response(request, media_response)
-                raise NotFound()
+                if error == 405:
+                    allowed = self.get_allowed_methods(request.path)
+                    headers = {"Allow": ", ".join(allowed)} if allowed else None
+                    raise MethodNotAllowed(headers=headers)
 
-            guard_response = self._run_guards(request, route.dependencies)
-            if guard_response is not None:
-                response = guard_response
-            else:
-                response = build_response(route.handler(request, **kwargs))
-        except Exception as exc:
-            response = self._handle_exception(request, exc)
+                if error == 404 or route is None:
+                    media_response = self._serve_media_file(request)
+                    if media_response is not None:
+                        return self.middleware.process_response(
+                            request, media_response
+                        )
+                    raise NotFound()
 
-        return self.middleware.process_response(request, response)
+                guard_response = self._run_guards(request, route.dependencies)
+                if guard_response is not None:
+                    response = guard_response
+                else:
+                    response = build_response(route.handler(request, **kwargs))
+            except Exception as exc:
+                response = self._handle_exception(request, exc)
+
+            return self.middleware.process_response(request, response)
+        finally:
+            current_request.reset(token)
 
     def _dispatch(
         self, environ: Dict[str, Any], start_response: Callable[..., Any]

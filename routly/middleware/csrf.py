@@ -1,11 +1,13 @@
 import hmac
+import inspect
 import secrets
-from typing import Any, Optional, Set
+from typing import Any, List, Optional, Set
 
 from routly.conf import settings
 from routly.exceptions import Forbidden
 from routly.http import Request, Response
 from routly.middleware.base import BaseMiddleware
+from routly.utils import matches_path_pattern
 
 SAFE_METHODS: Set[str] = {"GET", "HEAD", "OPTIONS", "TRACE"}
 
@@ -48,6 +50,38 @@ class CsrfMiddleware(BaseMiddleware):
         """Whether the CSRF cookie requires HTTPS."""
         return getattr(settings, "CSRF_COOKIE_SECURE", False)
 
+    @property
+    def exempt_paths(self) -> List[str]:
+        """URL paths or wildcard prefixes excluded from CSRF verification."""
+        return getattr(settings, "CSRF_EXEMPT_PATHS", [])
+
+    def _is_route_exempt(self, request: Request) -> bool:
+        """Checks whether the request path or resolved route handler is CSRF-exempt."""
+        if matches_path_pattern(request.path, self.exempt_paths):
+            return True
+
+        app = getattr(request, "_routly_app", None)
+        if app is None:
+            return False
+
+        route, _, _ = app.resolve_route(request.path, request.method)
+        if route is None:
+            return False
+
+        if any(
+            getattr(dep, "_csrf_exempt", False)
+            or getattr(dep, "__name__", None) == "csrf_exempt"
+            for dep in route.dependencies
+        ):
+            return True
+
+        handler = route.handler
+        if getattr(handler, "_csrf_exempt", False):
+            return True
+
+        unwrapped = inspect.unwrap(handler)
+        return bool(getattr(unwrapped, "_csrf_exempt", False))
+
     def process_request(self, request: Request) -> Optional[Any]:
         """Validates CSRF tokens on unsafe HTTP methods (POST, PUT, DELETE, PATCH)."""
         cookie_token = request.cookies.get(self.cookie_name)
@@ -58,7 +92,7 @@ class CsrfMiddleware(BaseMiddleware):
 
         request.csrf_token = token
 
-        if request.method in SAFE_METHODS:
+        if request.method in SAFE_METHODS or self._is_route_exempt(request):
             return None
 
         if not cookie_token:

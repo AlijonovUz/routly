@@ -106,6 +106,11 @@ Decorators
    :undoc-members:
    :show-inheritance:
 
+.. automodule:: routly.decorators.csrf
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. automodule:: routly.decorators.ratelimit
    :members:
    :undoc-members:

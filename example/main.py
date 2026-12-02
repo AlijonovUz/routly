@@ -259,10 +259,7 @@ def list_items(request: Request) -> List[Dict[str, Any]]:
 @app.post("/api/items")
 def create_item(request: Request) -> Tuple[Dict[str, Any], int]:
     """Creates a new item from JSON payload, returning the item with HTTP 201."""
-    try:
-        data: Dict[str, Any] = request.json or {}
-    except Exception:
-        data = {}
+    data: Dict[str, Any] = request.get_json(default={}, silent=True) or {}
 
     new_id: int = max(ITEMS.keys(), default=0) + 1
     item: Dict[str, Any] = {
@@ -285,10 +282,7 @@ def update_item(request: Request, id: str) -> Dict[str, Any]:
     if item_id not in ITEMS:
         raise NotFound(f"ID={item_id} bo'lgan element topilmadi.")
 
-    try:
-        data: Dict[str, Any] = request.json or {}
-    except Exception:
-        data = {}
+    data: Dict[str, Any] = request.get_json(default={}, silent=True) or {}
 
     ITEMS[item_id]["title"] = data.get("title", ITEMS[item_id]["title"])
     ITEMS[item_id]["done"] = data.get("done", ITEMS[item_id]["done"])

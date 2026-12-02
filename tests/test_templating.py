@@ -66,3 +66,32 @@ def test_template_engine_unconfigured_raises_error():
             engine.render("index.html")
     finally:
         settings.TEMPLATES = orig_templates
+
+
+def test_template_engine_autoescape_and_csrf_input_escaping(tmp_path):
+    from routly.conf import settings
+    from routly.http import Request, current_request
+    from routly.templating.helpers import csrf_input
+
+    orig_templates = settings.TEMPLATES
+    try:
+        settings.TEMPLATES = [{"DIRS": [tmp_path]}]
+        tpl = tmp_path / "profile.html"
+        tpl.write_text("<p>{{ bio }}</p>{{ csrf_input() }}", encoding="utf-8")
+
+        req = Request.blank("/profile")
+        req.csrf_token = "tok'onclick='evil()<1>"
+        token = current_request.set(req)
+        try:
+            engine = TemplateEngine()
+            rendered = engine.render(
+                "profile.html", {"bio": "<script>alert(1)</script>"}
+            )
+            assert "<script>" not in rendered
+            assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
+            assert "<input type='hidden' name='csrf_token'" in rendered
+            assert "onclick='evil()" not in str(csrf_input())
+        finally:
+            current_request.reset(token)
+    finally:
+        settings.TEMPLATES = orig_templates

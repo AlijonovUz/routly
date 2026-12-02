@@ -254,3 +254,99 @@ def test_app_lifecycle_startup_and_shutdown_hooks():
         assert events == ["startup_1", "startup_2", "shutdown_1"]
     finally:
         atexit.unregister(lifecycle_app.shutdown)
+
+
+def test_app_api_prefixes_return_json_errors_without_accept_header(app, client):
+    from routly.conf import settings
+    from routly.exceptions import render_exception
+
+    orig_debug = settings.DEBUG
+    orig_prefixes = settings.API_PREFIXES
+    orig_format = settings.ERROR_FORMAT
+    try:
+        settings.DEBUG = False
+        settings.API_PREFIXES = ["/api/"]
+        settings.ERROR_FORMAT = "auto"
+
+        @app.get("/api/crash")
+        def api_crash(request):
+            raise RuntimeError("secret-db-password")
+
+        res_404 = client.get("/api/missing")
+        assert res_404.status_code == 404
+        assert res_404.content_type == "application/json"
+        assert res_404.json == {
+            "error": "Page Not Found",
+            "message": "Not Found",
+            "status_code": 404,
+        }
+
+        res_500 = client.get("/api/crash")
+        assert res_500.status_code == 500
+        assert res_500.content_type == "application/json"
+        assert res_500.json == {
+            "error": "Internal Server Error",
+            "message": "Internal Server Error",
+            "status_code": 500,
+        }
+
+        raw_res = render_exception(
+            Request.blank("/api/raw"), ValueError("internal-secret")
+        )
+        assert raw_res.status_code == 500
+        assert raw_res.json["message"] == "Internal Server Error"
+
+        res_non_api = client.get("/apiv2/missing")
+        assert res_non_api.status_code == 404
+        assert res_non_api.content_type != "application/json"
+
+        settings.API_PREFIXES = ["/v1/"]
+        res_v1 = client.get("/v1/missing")
+        assert res_v1.status_code == 404
+        assert res_v1.content_type == "application/json"
+
+        settings.API_PREFIXES = ["/"]
+        res_root_prefix = client.get("/users/999")
+        assert res_root_prefix.status_code == 404
+        assert res_root_prefix.content_type == "application/json"
+
+        settings.API_PREFIXES = ["/api/"]
+        settings.ERROR_FORMAT = "json"
+        res_forced = client.get("/anywhere/missing")
+        assert res_forced.status_code == 404
+        assert res_forced.content_type == "application/json"
+        assert res_forced.json["error"] == "Page Not Found"
+    finally:
+        settings.DEBUG = orig_debug
+        settings.API_PREFIXES = orig_prefixes
+        settings.ERROR_FORMAT = orig_format
+
+
+def test_current_request_reset_and_debug_page_escapes_xss(app, client):
+    from routly.conf import settings
+    from routly.http import current_request
+
+    orig_debug = settings.DEBUG
+    try:
+        settings.DEBUG = True
+
+        @app.get("/check")
+        def check_view(request):
+            assert current_request.get() is not None
+            return "ok"
+
+        assert current_request.get() is None
+        res = client.get("/check")
+        assert res.status_code == 200
+        assert current_request.get() is None
+
+        xss_res = client.get(
+            "/missing",
+            headers={"User-Agent": "<script>alert(1)</script>"},
+        )
+        assert xss_res.status_code == 404
+        assert "<script>alert(1)</script>" not in xss_res.text
+        assert "&lt;script&gt;alert(1)&lt;/script&gt;" in xss_res.text
+        assert current_request.get() is None
+    finally:
+        settings.DEBUG = orig_debug

@@ -7,6 +7,7 @@ from routly import Router, RoutlyApp, redirect
 from routly.exceptions import Forbidden, Unauthorized
 from routly.routing.route import Route
 from routly.routing.router import Router
+from routly.testing import TestClient
 
 
 def test_route_match_path():
@@ -365,3 +366,30 @@ def test_route_guard_early_response_and_execution_order():
     )
     assert res_block.status_code == 403
     assert events == ["outer", "inner", "route"]
+
+
+def test_head_fallback_and_405_allow_header():
+    app = RoutlyApp()
+
+    @app.get("/api/ping")
+    def ping(request):
+        return {"pong": True}
+
+    @app.post("/api/ping")
+    def post_ping(request):
+        return {"created": True}, 201
+
+    client = TestClient(app)
+
+    head_res = client.head("/api/ping")
+    assert head_res.status_code == 200
+    assert head_res.content_type == "application/json"
+    assert int(head_res.headers["Content-Length"]) > 0
+    assert head_res.body == b""
+
+    res_405 = client.delete("/api/ping")
+    assert res_405.status_code == 405
+    allow_header = res_405.headers.get("Allow", "")
+    assert "GET" in allow_header
+    assert "HEAD" in allow_header
+    assert "POST" in allow_header

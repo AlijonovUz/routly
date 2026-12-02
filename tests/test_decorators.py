@@ -337,6 +337,29 @@ def test_require_api_key_and_require_https_both_modes():
             == 200
         )
 
+        @app.get("/bare-key")
+        @require_api_key
+        def bare_key_view(request):
+            return {"bare": True}
+
+        @app.get("/bare-key-guard", dependencies=[require_api_key])
+        def bare_key_guard_view(request):
+            return {"bare_guard": True}
+
+        assert client.get("/bare-key").status_code == 401
+        assert (
+            client.get(
+                "/bare-key", headers={"X-API-Key": "global-secret-1"}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.get(
+                "/bare-key-guard", headers={"X-API-Key": "global-secret-1"}
+            ).status_code
+            == 200
+        )
+
         assert (
             client.get(
                 "/ssl-decorator", headers={"Accept": "application/json"}

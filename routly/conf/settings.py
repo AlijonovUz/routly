@@ -32,6 +32,7 @@ class Settings:
         self.CSRF_COOKIE_HTTPONLY: bool = False
         self.CSRF_COOKIE_SAMESITE: str = "Lax"
         self.CSRF_COOKIE_SECURE: bool = False
+        self.CSRF_EXEMPT_PATHS: List[str] = []
 
         self.LOGGING_ENABLED: bool = True
         self.LOGGING_COLORS: bool = True
@@ -43,6 +44,8 @@ class Settings:
         self.RATE_LIMIT_EXEMPT_PATHS: List[str] = []
 
         self.API_KEYS: List[str] = []
+        self.API_PREFIXES: List[str] = ["/api/"]
+        self.ERROR_FORMAT: str = "auto"
 
         self._loaded_module: Optional[str] = None
         self._setup()

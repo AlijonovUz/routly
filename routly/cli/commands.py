@@ -200,9 +200,10 @@ def cmd_routes(app_target: str) -> int:
     print(f"{'METHOD':<{method_width}}  {'PATH':<{path_width}}  HANDLER")
     print(f"{'-' * method_width}  {'-' * path_width}  {'-' * 24}")
     for route in routes:
-        handler_name = f"{route.handler.__module__}.{route.handler.__name__}"
+        handler_name = getattr(route.handler, "__name__", type(route.handler).__name__)
+        module_name = getattr(route.handler, "__module__", "unknown")
         print(
-            f"{route.method:<{method_width}}  {route.path:<{path_width}}  {handler_name}"
+            f"{route.method:<{method_width}}  {route.path:<{path_width}}  {module_name}.{handler_name}"
         )
 
     return 0

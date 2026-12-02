@@ -136,3 +136,29 @@ def test_cors_request_without_origin_header():
 
     assert res.status_code == 200
     assert "Access-Control-Allow-Origin" not in res.headers
+
+
+def test_cors_expose_headers():
+    orig_expose = getattr(settings, "CORS_EXPOSE_HEADERS", None)
+    try:
+        settings.CORS_EXPOSE_HEADERS = ["X-RateLimit-Remaining", "Content-Disposition"]
+        app = RoutlyApp()
+        app.add_middleware(CorsMiddleware)
+
+        @app.get("/api/data")
+        def data_handler(request):
+            return {"ok": True}
+
+        res = Request.blank(
+            "/api/data", headers={"Origin": "http://frontend.com"}
+        ).get_response(app)
+        assert res.status_code == 200
+        assert (
+            res.headers.get("Access-Control-Expose-Headers")
+            == "X-RateLimit-Remaining, Content-Disposition"
+        )
+    finally:
+        if orig_expose is not None:
+            settings.CORS_EXPOSE_HEADERS = orig_expose
+        elif hasattr(settings, "CORS_EXPOSE_HEADERS"):
+            delattr(settings, "CORS_EXPOSE_HEADERS")

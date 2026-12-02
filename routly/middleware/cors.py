@@ -37,6 +37,11 @@ class CorsMiddleware(BaseMiddleware):
         """Access-Control-Max-Age in seconds."""
         return getattr(settings, "CORS_MAX_AGE", 86400)
 
+    @property
+    def expose_headers(self) -> List[str]:
+        """Response headers exposed to browser scripts via Access-Control-Expose-Headers."""
+        return getattr(settings, "CORS_EXPOSE_HEADERS", [])
+
     def _is_origin_allowed(self, origin: str) -> bool:
         """Checks if a given origin is permitted by configuration."""
         if not origin:
@@ -104,3 +109,7 @@ class CorsMiddleware(BaseMiddleware):
                 )
 
             response.headers["Access-Control-Max-Age"] = str(self.max_age)
+        elif self.expose_headers:
+            response.headers["Access-Control-Expose-Headers"] = ", ".join(
+                self.expose_headers
+            )

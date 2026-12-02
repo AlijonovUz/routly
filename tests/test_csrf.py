@@ -141,3 +141,87 @@ def test_csrf_cookie_secure_flag():
         assert "secure" in res.headers.get("Set-Cookie", "").lower()
     finally:
         settings.CSRF_COOKIE_SECURE = orig_sec
+
+
+def test_csrf_exempt_paths_and_decorator_and_router_guard():
+    from routly import Router
+    from routly.conf import settings
+    from routly.decorators import csrf_exempt, require_api_key
+
+    orig_exempt = getattr(settings, "CSRF_EXEMPT_PATHS", [])
+    orig_keys = getattr(settings, "API_KEYS", [])
+    try:
+        settings.CSRF_EXEMPT_PATHS = ["/webhooks/*", "/exact-exempt"]
+        settings.API_KEYS = ["secret-key"]
+
+        app = RoutlyApp()
+        app.add_middleware(CsrfMiddleware)
+
+        @app.post("/webhooks/stripe")
+        def stripe_hook(request):
+            return {"ok": True}
+
+        @app.post("/exact-exempt")
+        def exact_hook(request):
+            return {"exact": True}
+
+        @app.post("/api/public")
+        @csrf_exempt
+        def exempt_view(request):
+            return {"exempt": "below"}
+
+        @csrf_exempt
+        @app.post("/api/public-above")
+        def exempt_above_view(request):
+            return {"exempt": "above"}
+
+        @app.post("/api/secured")
+        @csrf_exempt
+        @require_api_key()
+        def secured_view(request):
+            return {"secured": True}
+
+        @app.post("/api/secured-reversed")
+        @require_api_key()
+        @csrf_exempt
+        def secured_reversed_view(request):
+            return {"secured": "reversed"}
+
+        @app.post("/protected")
+        def protected_view(request):
+            return {"ok": True}
+
+        api_router = Router(prefix="/v2", dependencies=[csrf_exempt])
+
+        @api_router.post("/orders")
+        def create_order(request):
+            return {"order": "created"}
+
+        app.include_router(api_router)
+
+        assert Request.blank("/webhooks/stripe", method="POST").get_response(app).status_code == 200
+        assert Request.blank("/exact-exempt", method="POST").get_response(app).status_code == 200
+        assert Request.blank("/api/public", method="POST").get_response(app).status_code == 200
+        assert Request.blank("/api/public-above", method="POST").get_response(app).status_code == 200
+        assert Request.blank("/v2/orders", method="POST").get_response(app).status_code == 200
+
+        secured_denied = Request.blank("/api/secured", method="POST").get_response(app)
+        assert secured_denied.status_code == 401
+
+        secured_ok = Request.blank(
+            "/api/secured", method="POST", headers={"X-API-Key": "secret-key"}
+        ).get_response(app)
+        assert secured_ok.status_code == 200
+        assert secured_ok.json == {"secured": True}
+
+        rev_ok = Request.blank(
+            "/api/secured-reversed", method="POST", headers={"X-API-Key": "secret-key"}
+        ).get_response(app)
+        assert rev_ok.status_code == 200
+        assert rev_ok.json == {"secured": "reversed"}
+
+        blocked = Request.blank("/protected", method="POST").get_response(app)
+        assert blocked.status_code == 403
+    finally:
+        settings.CSRF_EXEMPT_PATHS = orig_exempt
+        settings.API_KEYS = orig_keys

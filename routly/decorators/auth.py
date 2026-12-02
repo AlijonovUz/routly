@@ -138,16 +138,22 @@ def require_permissions(
 
 
 def require_api_key(
-    keys: Optional[Union[str, Iterable[str]]] = None,
+    keys: Optional[Union[str, Iterable[str], Request, Callable[..., Any]]] = None,
     header_name: str = "X-API-Key",
     setting_name: str = "API_KEYS",
-) -> Callable[[Union[Request, Callable[..., Any]]], Any]:
+) -> Any:
     """Guard and decorator factory verifying an API key header in constant time."""
+    is_bare_target = isinstance(keys, Request) or callable(keys)
+    configured_keys = None if is_bare_target else keys
 
     def check(request: Request) -> Optional[Response]:
         provided = request.headers.get(header_name, "")
-        if keys is not None:
-            allowed: List[str] = [keys] if isinstance(keys, str) else list(keys)
+        if configured_keys is not None:
+            allowed: List[str] = (
+                [configured_keys]
+                if isinstance(configured_keys, str)
+                else list(configured_keys)
+            )
         else:
             allowed = list(getattr(settings, setting_name, []))
 
@@ -157,6 +163,9 @@ def require_api_key(
         if not any(hmac.compare_digest(provided, valid_key) for valid_key in allowed):
             raise Unauthorized("Invalid or missing API key.")
         return None
+
+    if is_bare_target:
+        return _dual_guard(check, keys)
 
     def guard_or_decorator(target: Union[Request, Callable[..., Any]]) -> Any:
         return _dual_guard(check, target)

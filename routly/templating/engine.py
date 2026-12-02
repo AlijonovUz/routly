@@ -1,5 +1,5 @@
 from typing import Any, Dict, List, Optional
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from routly.conf import settings
 from routly.templating.helpers import DEFAULT_HELPERS
 
@@ -17,7 +17,8 @@ class TemplateEngine:
 
         if template_dirs:
             self.env: Optional[Environment] = Environment(
-                loader=FileSystemLoader(template_dirs)
+                loader=FileSystemLoader(template_dirs),
+                autoescape=select_autoescape(["html", "htm", "xml"]),
             )
             self.env.globals.update(DEFAULT_HELPERS)
         else:

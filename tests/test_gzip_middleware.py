@@ -101,3 +101,35 @@ def test_gzip_skips_streaming_and_file_responses(tmp_path):
     assert file_res.status_code == 200
     assert "Content-Encoding" not in file_res.headers
     assert file_res.body == large_payload
+
+
+def test_gzip_skips_head_and_204():
+    from routly.conf import settings
+
+    orig_min = getattr(settings, "GZIP_MIN_LENGTH", 200)
+    try:
+        settings.GZIP_MIN_LENGTH = 0
+        app = RoutlyApp()
+        app.add_middleware(GZipMiddleware)
+
+        @app.get("/api/big")
+        def big_view(request):
+            return "Routly Compressed Data " * 50
+
+        @app.delete("/api/item")
+        def del_view(request):
+            return None, 204
+
+        head_res = Request.blank(
+            "/api/big", method="HEAD", headers={"Accept-Encoding": "gzip"}
+        ).get_response(app)
+        assert head_res.status_code == 200
+        assert "Content-Encoding" not in head_res.headers
+
+        del_res = Request.blank(
+            "/api/item", method="DELETE", headers={"Accept-Encoding": "gzip"}
+        ).get_response(app)
+        assert del_res.status_code == 204
+        assert "Content-Encoding" not in del_res.headers
+    finally:
+        settings.GZIP_MIN_LENGTH = orig_min

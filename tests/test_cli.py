@@ -55,6 +55,8 @@ def test_cli_create_named_project(tmp_path, monkeypatch, capsys):
     assert "myblog" in settings_text
     assert "MEDIA_URL" in settings_text
     assert "MEDIA_ROOT" in settings_text
+    assert "API_PREFIXES" in settings_text
+    assert "ERROR_FORMAT" in settings_text
     assert "https://routly.readthedocs.io/" in settings_text
     assert "cd myblog" in captured.out
 
@@ -275,3 +277,28 @@ def test_routly_settings_module_env_discovered_before_and_after_import(tmp_path)
         text=True,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_cli_routes_handles_callable_without_dunder_name(tmp_path, monkeypatch, capsys):
+    module_file = tmp_path / "callable_routes_app.py"
+    module_file.write_text(
+        "import functools\n"
+        "from routly import RoutlyApp\n"
+        "app = RoutlyApp()\n"
+        "def base(req, msg):\n"
+        "    return msg\n"
+        "app.add_route('/partial', functools.partial(base, msg='ok'))\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+
+    try:
+        exit_code = main(["routes", "callable_routes_app:app"])
+    finally:
+        sys.modules.pop("callable_routes_app", None)
+
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert "/partial" in captured.out
+    assert "partial" in captured.out

@@ -43,6 +43,7 @@ Protects forms and endpoints from Cross-Site Request Forgery (CSRF) using the Do
 - Generates a secure CSRF token and sets it in an HTTP cookie (defaults to ``csrftoken`` via ``CSRF_COOKIE_NAME``).
 - Automatically verifies the token on unsafe methods (``POST``, ``PUT``, ``PATCH``, ``DELETE``) using constant-time comparison.
 - Tokens can be transmitted via HTML form input (``csrf_token``) or custom header (``X-CSRFToken``).
+- Exempt stateless webhooks or token-authenticated API endpoints globally via ``CSRF_EXEMPT_PATHS = ["/webhooks/*", "/api/*"]``, or selectively via ``@csrf_exempt`` / ``dependencies=[csrf_exempt]`` from ``routly.decorators``.
 
 3. SessionMiddleware
 ~~~~~~~~~~~~~~~~~~~~
@@ -71,7 +72,7 @@ Provides tamper-proof, client-side session state using HMAC-SHA256 cryptographic
 Handles Cross-Origin Resource Sharing for decoupled frontends (React, Vue, mobile apps):
 
 - Intercepts preflight ``OPTIONS`` requests and returns allowable methods and headers.
-- Supports origins whitelisting (``CORS_ALLOWED_ORIGINS``), credential cookies (``CORS_ALLOWED_CREDENTIALS``), and the ``Vary: Origin`` header.
+- Supports origins whitelisting (``CORS_ALLOWED_ORIGINS``), credential cookies (``CORS_ALLOWED_CREDENTIALS``), custom exposed headers (``CORS_EXPOSE_HEADERS``), and the ``Vary: Origin`` header.
 
 5. GZipMiddleware
 ~~~~~~~~~~~~~~~~~

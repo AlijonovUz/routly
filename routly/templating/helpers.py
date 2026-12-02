@@ -38,7 +38,7 @@ def csrf_token() -> str:
 def csrf_input() -> Markup:
     """Generates a safe HTML hidden input field containing the current CSRF token."""
     token: str = csrf_token()
-    return Markup(f"<input type='hidden' name='csrf_token' value='{token}'>")
+    return Markup("<input type='hidden' name='csrf_token' value='{}'>").format(token)
 
 
 DEFAULT_HELPERS: Dict[str, Callable[..., Any]] = {

@@ -7,6 +7,7 @@ from webob import Request as BaseRequest
 current_request: contextvars.ContextVar[Optional["Request"]] = contextvars.ContextVar(
     "current_request", default=None
 )
+_MISSING: Any = object()
 
 
 def _is_file_field(value: Any) -> bool:
@@ -105,3 +106,23 @@ class Request(BaseRequest):
             for field_name, uploaded in self._collect_uploaded_files()
             if field_name == name
         ]
+
+    def get_json(self, default: Any = _MISSING, silent: bool = False) -> Any:
+        """Parses the JSON request body cleanly, raising BadRequest on invalid payloads."""
+        if not self.body:
+            if default is not _MISSING:
+                return default
+            if silent:
+                return None
+            from routly.exceptions import BadRequest
+
+            raise BadRequest("JSON request body is required.")
+
+        try:
+            return self.json
+        except ValueError as exc:
+            if silent:
+                return None if default is _MISSING else default
+            from routly.exceptions import BadRequest
+
+            raise BadRequest("Invalid JSON payload.", exc=exc)
